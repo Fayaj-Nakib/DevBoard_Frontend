@@ -182,7 +182,7 @@ function NavGroup({ label, children }: { label: string; children: React.ReactNod
   return (
     // On small screens the groups flatten into one horizontally scrolling row.
     <div className="contents md:block">
-      <p className="hidden md:block text-[10px] font-semibold uppercase tracking-widest text-foreground-muted px-3 pt-4 pb-1">
+      <p className="hidden md:block text-[10px] font-semibold uppercase tracking-widest text-foreground-tertiary px-3 pt-4 pb-1">
         {label}
       </p>
       {children}
