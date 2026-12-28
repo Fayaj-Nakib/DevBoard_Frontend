@@ -11,9 +11,15 @@ import { ErrorBoundary } from '@/components/ErrorBoundary';
 const geistSans = Geist({ subsets: ['latin'], variable: '--font-geist-sans' });
 const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono' });
 
+// Public origin (e.g. https://devboard.fayajnakib.com) used to resolve absolute metadata URLs.
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, '');
+
 export const metadata: Metadata = {
   title: 'DevBoard',
   description: 'Project management for developers',
+  ...(siteUrl
+    ? { metadataBase: new URL(siteUrl) }
+    : {}),
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
