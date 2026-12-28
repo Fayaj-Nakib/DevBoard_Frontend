@@ -22,7 +22,7 @@ import { CSS } from '@dnd-kit/utilities';
 import {
   Settings, Users, Shield, Columns2, Tag, Sliders, Copy, Zap, Flag,
   Workflow, Webhook as WebhookIcon, Archive, Trash2, ChevronLeft, Plus, X,
-  GripVertical, MoreHorizontal, Loader2, ExternalLink, ArrowDownUp,
+  GripVertical, MoreHorizontal, Loader2, ArrowDownUp,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
@@ -33,7 +33,6 @@ import { useAuth } from '@/context/AuthContext';
 import type {
   ProjectStatus, TaskTemplate, AutomationRule, AutomationTriggerType, AutomationActionType,
   ProjectMember, ProjectRole, WorkspaceMember, CustomFieldDefinition, CustomFieldType,
-  Webhook, WebhookEvent,
 } from '@/types';
 
 import ImportExportSection from '@/components/ImportExportSection';
@@ -124,16 +123,6 @@ const FIELD_TYPE_LABELS: Record<CustomFieldType, string> = {
   text: 'Text', number: 'Number', date: 'Date',
   select: 'Select', url: 'URL', checkbox: 'Checkbox',
 };
-
-const WEBHOOK_EVENTS: { value: WebhookEvent; label: string }[] = [
-  { value: 'task.created', label: 'Task created' },
-  { value: 'task.updated', label: 'Task updated' },
-  { value: 'task.deleted', label: 'Task deleted' },
-  { value: 'task.status_changed', label: 'Status changed' },
-  { value: 'comment.created', label: 'Comment added' },
-  { value: 'project.created', label: 'Project created' },
-  { value: 'project.updated', label: 'Project updated' },
-];
 
 function initials(name: string) {
   return name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase();
@@ -289,7 +278,7 @@ export default function ProjectSettingsPage() {
             <AutomationsSection workspaceId={workspaceId} projectId={projectId} />
           )}
           {section === 'webhooks' && (
-            <WebhooksSection workspaceId={workspaceId} projectId={projectId} />
+            <WebhooksSection workspaceId={workspaceId} />
           )}
           {section === 'import-export' && (
             <ImportExportSection workspaceId={workspaceId} projectId={projectId} />
@@ -1793,7 +1782,7 @@ function AutomationsSection({ workspaceId, projectId }: { workspaceId: string; p
 
       {/* Rule editor Sheet */}
       <Sheet open={editorOpen} onOpenChange={setEditorOpen}>
-        <SheetContent side="right" className="w-full sm:max-w-[520px] flex flex-col gap-0 p-0" showCloseButton={false}>
+        <SheetContent side="right" className="data-[side=right]:w-full data-[side=right]:sm:max-w-[520px] flex flex-col gap-0 p-0" showCloseButton={false}>
           <SheetHeader className="border-b border-border px-6 py-4">
             <SheetTitle>{editorState.id ? 'Edit rule' : 'New automation rule'}</SheetTitle>
           </SheetHeader>
@@ -1892,179 +1881,23 @@ function AutomationsSection({ workspaceId, projectId }: { workspaceId: string; p
 
 // ── Section: Webhooks ─────────────────────────────────────────────────────────
 
-function WebhooksSection({ workspaceId, projectId }: { workspaceId: string; projectId: string }) {
-  const [webhooks, setWebhooks] = useState<Webhook[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [formOpen, setFormOpen] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({
-    name: '', url: '', events: [] as WebhookEvent[],
-  });
-
-  const loadWebhooks = () => {
-    api.get<Webhook[]>(`/workspaces/${workspaceId}/projects/${projectId}/webhooks`)
-      .then((r) => setWebhooks(r.data))
-      .finally(() => setLoading(false));
-  };
-
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { loadWebhooks(); }, [workspaceId, projectId]);
-
-  const toggleEvent = (ev: WebhookEvent) => {
-    setForm((f) => ({
-      ...f,
-      events: f.events.includes(ev) ? f.events.filter((e) => e !== ev) : [...f.events, ev],
-    }));
-  };
-
-  const createWebhook = () => {
-    if (!form.name.trim() || !form.url.trim() || form.events.length === 0) return;
-    setSaving(true);
-    api.post(`/workspaces/${workspaceId}/projects/${projectId}/webhooks`, {
-      name: form.name.trim(),
-      url: form.url.trim(),
-      events: form.events,
-    }).then(() => {
-      setForm({ name: '', url: '', events: [] });
-      setFormOpen(false);
-      loadWebhooks();
-    }).catch(() => toast.error('Failed to create webhook'))
-      .finally(() => setSaving(false));
-  };
-
-  const toggleWebhook = (id: string, is_active: boolean) => {
-    api.patch(`/workspaces/${workspaceId}/projects/${projectId}/webhooks/${id}`, { is_active })
-      .then(() => loadWebhooks())
-      .catch(() => toast.error('Failed to update webhook'));
-  };
-
-  const deleteWebhook = (id: string) => {
-    api.delete(`/workspaces/${workspaceId}/projects/${projectId}/webhooks/${id}`)
-      .then(() => loadWebhooks())
-      .catch(() => toast.error('Failed to delete webhook'));
-  };
-
-  if (loading) return <p className="text-sm text-foreground-muted">Loading…</p>;
-
+function WebhooksSection({ workspaceId }: { workspaceId: string }) {
+  // Webhooks are configured per workspace (the API has no project-level webhooks; this section
+  // used to call project URLs that returned 404). Point to the real settings instead.
   return (
     <div>
-      <div className="flex items-center justify-between mb-8">
-        <div>
-          <h1 className="text-xl font-semibold">Webhooks</h1>
-          <p className="text-sm text-foreground-tertiary mt-1">
-            Receive HTTP POST notifications when events occur.
-          </p>
-        </div>
-        <Button size="sm" onClick={() => setFormOpen(true)}>
-          <Plus className="w-4 h-4 mr-1.5" />Add webhook
-        </Button>
-      </div>
-
-      {formOpen && (
-        <Card className="mb-6 border-primary/30">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm">New Webhook</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-1.5">
-              <FormLabel>Name</FormLabel>
-              <Input
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-                placeholder="e.g. Slack notifications"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <FormLabel>Payload URL</FormLabel>
-              <Input
-                type="url"
-                value={form.url}
-                onChange={(e) => setForm({ ...form, url: e.target.value })}
-                placeholder="https://…"
-              />
-            </div>
-            <div className="space-y-2">
-              <FormLabel>Events</FormLabel>
-              <div className="grid grid-cols-2 gap-1.5">
-                {WEBHOOK_EVENTS.map((ev) => (
-                  <label
-                    key={ev.value}
-                    className="flex items-center gap-2 text-sm cursor-pointer"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={form.events.includes(ev.value)}
-                      onChange={() => toggleEvent(ev.value)}
-                      className="rounded"
-                    />
-                    {ev.label}
-                  </label>
-                ))}
-              </div>
-            </div>
-          </CardContent>
-          <CardFooter className="border-t border-border pt-4 gap-2">
-            <Button
-              onClick={createWebhook}
-              disabled={saving || !form.name.trim() || !form.url.trim() || form.events.length === 0}
-            >
-              {saving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-              Create webhook
-            </Button>
-            <Button variant="ghost" onClick={() => setFormOpen(false)}>Cancel</Button>
-          </CardFooter>
-        </Card>
-      )}
-
-      {webhooks.length === 0 && !formOpen && (
-        <p className="text-sm text-foreground-muted text-center py-8">No webhooks configured yet.</p>
-      )}
-
-      <div className="space-y-3">
-        {webhooks.map((wh) => (
-          <Card key={wh.id} className="hover:border-border-strong transition-all group">
-            <CardContent className="p-4 flex items-start gap-4">
-              <div className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center flex-shrink-0">
-                <WebhookIcon className="w-4 h-4 text-foreground-muted" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium">{wh.name}</p>
-                <div className="flex items-center gap-1 mt-0.5">
-                  <p className="text-xs text-foreground-muted font-mono truncate max-w-xs">{wh.url}</p>
-                  <a
-                    href={wh.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`Open ${wh.url}`}
-                    className="text-foreground-muted hover:text-foreground flex-shrink-0"
-                  >
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
-                </div>
-                <div className="flex gap-1 mt-1 flex-wrap">
-                  {wh.events.map((ev) => (
-                    <Badge key={ev} variant="secondary" className="text-[10px]">{ev}</Badge>
-                  ))}
-                </div>
-              </div>
-              <div className="flex items-center gap-2 flex-shrink-0">
-                <Switch
-                  checked={wh.is_active}
-                  onCheckedChange={(v) => toggleWebhook(wh.id, v)}
-                />
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity text-foreground-tertiary hover:text-destructive"
-                  onClick={() => deleteWebhook(wh.id)}
-                >
-                  <X className="w-3.5 h-3.5" />
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+      <h1 className="text-xl font-semibold">Webhooks</h1>
+      <p className="text-sm text-foreground-tertiary mt-1 mb-6">
+        Webhooks send HTTP POST notifications for events in every project of this workspace.
+      </p>
+      <Card>
+        <CardContent className="py-5 text-sm">
+          Webhooks are managed in workspace settings.{' '}
+          <a className="text-primary underline" href={`/workspaces/${workspaceId}/settings?tab=webhooks`}>
+            Open workspace webhooks
+          </a>
+        </CardContent>
+      </Card>
     </div>
   );
 }

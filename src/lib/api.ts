@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { localDateString } from '@/lib/utils';
 
 const api = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL,
@@ -12,6 +13,8 @@ api.interceptors.request.use((config) => {
   if (typeof window !== 'undefined') {
     const token = localStorage.getItem('token');
     if (token) config.headers.Authorization = `Bearer ${token}`;
+    // Overdue / due-today are computed server-side against the user's own calendar date.
+    config.headers['X-Local-Date'] = localDateString();
   }
   return config;
 });

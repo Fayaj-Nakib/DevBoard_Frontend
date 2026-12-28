@@ -59,3 +59,34 @@ test('mobile: navigation is reachable', async ({ page }, info) => {
   await page.waitForURL(new RegExp(`/workspaces/${ws}/projects$`));
   await expect(drawer).toBeHidden();
 });
+
+test('mobile: dashboard and board controls are not clipped (D5)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'mobile only');
+  const owner = await registerUser('mclip');
+  const ws = await createWorkspace(owner.token, 'Clip WS');
+  const project = await createProject(owner.token, ws, 'Clip Project');
+  await createProject(owner.token, ws, 'Second Project');
+  await api('POST', `/workspaces/${ws}/projects/${project}/sprints`, owner.token, { name: 'Clip sprint', start_date: localDate(-1), end_date: localDate(5) });
+  await api('POST', `/workspaces/${ws}/projects/${project}/tasks`, owner.token, { title: 'Due today', due_date: localDate(0) });
+  await loginAs(page, owner.token);
+  const width = page.viewportSize()!.width;
+
+  const inside = async (name: string, loc: ReturnType<typeof page.getByRole>) => {
+    await expect(loc, name).toBeVisible();
+    const b = (await loc.boundingBox())!;
+    expect(b.x, `${name} left edge`).toBeGreaterThanOrEqual(0);
+    expect(b.x + b.width, `${name} right edge`).toBeLessThanOrEqual(width + 1);
+  };
+
+  await page.goto(`/workspaces/${ws}/dashboard`);
+  await inside('My work toggle', page.getByRole('group', { name: 'Whose work to show' }));
+  await inside('New task', page.getByRole('button', { name: /new task/i }).first());
+  await inside('New project', page.getByRole('button', { name: /new project/i }));
+
+  await page.goto(`/workspaces/${ws}/projects/${project}`);
+  await inside('Filter', page.getByRole('button', { name: /^filter/i }));
+  await inside('Sprint filter', page.getByRole('combobox', { name: 'Sprint filter' }));
+  await inside('Search', page.getByRole('searchbox', { name: 'Search tasks in this project' }));
+  await inside('New task', page.getByRole('button', { name: /new task/i }));
+  await shot(page, 'mobile-light-board-toolbar');
+});

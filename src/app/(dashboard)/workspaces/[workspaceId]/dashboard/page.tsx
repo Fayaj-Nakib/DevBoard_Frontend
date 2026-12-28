@@ -142,13 +142,13 @@ function StatCard({
   const display = useCountUp(loading ? 0 : value);
   if (loading) return <Skeleton className="h-28 rounded-xl" />;
   return (
-    <Card className="p-5 hover:shadow-md hover:border-border-strong transition-all duration-150">
-      <div className="flex items-start justify-between">
-        <div className={cn('w-9 h-9 rounded-lg flex items-center justify-center', iconBg)}>
+    <Card className="p-4 sm:p-5 min-w-0 hover:shadow-md hover:border-border-strong transition-all duration-150">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className={cn('w-9 h-9 flex-shrink-0 rounded-lg flex items-center justify-center', iconBg)}>
           <Icon className={cn('w-4 h-4', iconColor)} />
         </div>
         {trend && (
-          <Badge variant="secondary" className={cn('text-[11px]', trendColor)}>
+          <Badge variant="secondary" className={cn('text-[11px] whitespace-nowrap', trendColor)}>
             {trend}
           </Badge>
         )}
@@ -489,7 +489,7 @@ export default function DashboardPage() {
             {mounted ? format(new Date(), 'EEEE, MMMM d') : ''}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2 flex-shrink-0">
+        <div className="flex flex-wrap gap-2 min-w-0 max-w-full">
           <div role="group" aria-label="Whose work to show" className="flex rounded-md border border-border p-0.5 text-xs">
             {(['mine', 'all'] as const).map((s) => (
               <button key={s} type="button" aria-pressed={scope === s} onClick={() => setScope(s)}
@@ -540,7 +540,7 @@ export default function DashboardPage() {
       )}
 
       {/* ── Section 2: Stats row (all computed on the server from real data) ── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <StatCard
           icon={CheckSquare}
           iconBg="bg-primary-subtle"

@@ -91,7 +91,7 @@
     --foreground:           240 10% 4%;
     --foreground-secondary: 240 4% 36%;
     --foreground-tertiary:  240 4% 42%;
-    --foreground-muted:     240 4% 46%;
+    --foreground-muted:     240 4% 41%;
 
     /* Card / popover */
     --card:                 0 0% 100%;
@@ -170,7 +170,7 @@
     --foreground:           0 0% 95%;
     --foreground-secondary: 240 4% 68%;
     --foreground-tertiary:  240 4% 58%;
-    --foreground-muted:     240 4% 54%;
+    --foreground-muted:     240 4% 60%;
 
     /* Card / popover */
     --card:               240 5% 10%;
@@ -179,9 +179,10 @@
     --popover-foreground: 0 0% 95%;
 
     /* Primary */
-    --primary:                   262 83% 62%;
-    --primary-foreground:        0 0% 100%;
-    --primary-hover:             262 83% 70%;
+    /* Light enough for purple text/links to pass 4.5:1 on dark surfaces; buttons use dark text. */
+    --primary:                   262 90% 76%;
+    --primary-foreground:        262 60% 9%;
+    --primary-hover:             262 90% 82%;
     --primary-subtle:            262 83% 14%;
     --primary-subtle-foreground: 262 83% 75%;
 
@@ -198,8 +199,10 @@
     --accent-foreground: 0 0% 90%;
 
     /* Semantic */
-    --destructive:          0 72% 51%;
-    --destructive-foreground: 0 0% 100%;
+    /* Lighter red so red text (overdue dates, errors) passes 4.5:1 on dark surfaces;
+       dark text on red buttons keeps those readable too. */
+    --destructive:          0 90% 72%;
+    --destructive-foreground: 240 10% 4%;
     --destructive-subtle:   0 72% 12%;
 
     --success:         142 71% 40%;

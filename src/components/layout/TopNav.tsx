@@ -71,13 +71,13 @@ export function TopNav({ workspaceId, workspaceName, onSearchOpen, leftSlot, cla
         <DropdownMenu>
           <DropdownMenuTrigger
             className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent transition-colors outline-none"
-            aria-label={user?.name ? `${user.name} account menu` : 'Account menu'}
           >
             <span aria-hidden="true"><UserAvatar name={user?.name ?? '?'} id={user?.id} size="sm" /></span>
             <span className="hidden md:block text-sm font-medium text-foreground max-w-[100px] truncate">
               {user?.name}
             </span>
-            <ChevronDown className="w-3.5 h-3.5 text-muted-foreground hidden md:block" />
+            <span className="sr-only">account menu</span>
+            <ChevronDown className="w-3.5 h-3.5 text-muted-foreground hidden md:block" aria-hidden="true" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48">
             <div className="px-3 py-2 border-b border-border">

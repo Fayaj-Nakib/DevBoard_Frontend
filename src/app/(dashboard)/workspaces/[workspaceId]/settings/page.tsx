@@ -401,6 +401,7 @@ function UserDigestSettings() {
             <label className="text-xs text-muted-foreground block mb-1.5">Send digest at (local hour)</label>
             <select
               title="Digest hour"
+              aria-label="Send digest at (local hour)"
               value={prefs.digest_hour}
               onChange={(e) => setPrefs({ ...prefs, digest_hour: parseInt(e.target.value) })}
               className="border rounded-lg px-2 py-1.5 text-sm outline-none focus:ring-2 focus:ring-blue-500 bg-background text-foreground"
@@ -524,10 +525,12 @@ function WorkspaceMembersManager({ workspaceId }: { workspaceId: string }) {
               onChange={(e) => setInviteEmail(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && invite()}
               placeholder="Email address"
+              aria-label="Email address of the member to add"
               className="flex-1 border rounded-lg px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-blue-500 bg-background text-foreground"
             />
             <select
               title="Role"
+              aria-label="Role for the new member"
               value={inviteRole}
               onChange={(e) => setInviteRole(e.target.value as 'admin' | 'member' | 'guest')}
               className="border rounded-lg px-2 py-1.5 text-sm bg-background text-foreground outline-none focus:ring-2 focus:ring-blue-500"

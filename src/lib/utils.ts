@@ -41,7 +41,6 @@ export function formatRelativeTime(date: string | Date): string {
   return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }
 
-/** True when dueDate is non-null and in the past */
 /**
  * Parse a date-only value ("2027-01-05", or the date part of an ISO string) as a LOCAL
  * calendar date. `new Date('2027-01-05')` is UTC midnight, which is the previous day west
@@ -53,9 +52,18 @@ export function parseDate(value: string | Date): Date {
   return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(value);
 }
 
-/** True when a due date is before today (local). A task due today is not overdue. */
-export function isOverdue(dueDate: string | Date | null): boolean {
-  if (!dueDate) return false;
+/** Today's date in the user's timezone, as YYYY-MM-DD (what the API calls "today"). */
+export function localDateString(d: Date = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+/**
+ * The one overdue rule, shared with the API: an open task whose due date is before today
+ * (local). A task due today is not overdue, and a done task never is.
+ */
+export function isOverdue(dueDate: string | Date | null | undefined, status?: string | null): boolean {
+  if (!dueDate || status === 'done') return false;
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   return parseDate(dueDate) < today;
@@ -86,4 +94,9 @@ export function initials(name: string): string {
   const parts = name.trim().split(/\s+/);
   if (parts.length === 1) return parts[0][0]?.toUpperCase() ?? '?';
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+/** "1 member", "3 members". */
+export function plural(n: number, word: string, pluralWord = `${word}s`): string {
+  return `${n} ${n === 1 ? word : pluralWord}`;
 }

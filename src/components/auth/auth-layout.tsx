@@ -10,7 +10,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
   return (
     <div className="min-h-screen flex bg-background">
       {/* ── LEFT PANEL (desktop only) ─────────────────────────────────────── */}
-      <div className="hidden md:flex md:w-[45%] bg-primary flex-col justify-between p-10 relative overflow-hidden">
+      <div className="hidden md:flex md:w-[45%] bg-[hsl(262_83%_50%)] flex-col justify-between p-10 relative overflow-hidden">
         {/* Decorative glow blobs */}
         <div className="absolute -top-16 -right-16 w-[320px] h-[320px] rounded-full bg-white/10 blur-3xl pointer-events-none" />
         <div className="absolute -bottom-10 -left-16 w-[220px] h-[220px] rounded-full bg-white/10 blur-3xl pointer-events-none" />

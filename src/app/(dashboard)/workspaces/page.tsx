@@ -9,7 +9,7 @@ import { format } from 'date-fns';
 
 import { useAuth } from '@/context/AuthContext';
 import api from '@/lib/api';
-import { formatRelativeTime, initials } from '@/lib/utils';
+import { formatRelativeTime, initials, plural } from '@/lib/utils';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -105,13 +105,13 @@ export default function WorkspacesPage() {
           <DropdownMenu>
             <DropdownMenuTrigger
               className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent transition-colors outline-none"
-              aria-label="User menu"
             >
-              <UserAvatar name={user?.name ?? '?'} id={user?.id} size="sm" />
+              <span aria-hidden="true"><UserAvatar name={user?.name ?? '?'} id={user?.id} size="sm" /></span>
               <span className="hidden md:block text-sm font-medium text-foreground max-w-[100px] truncate">
                 {user?.name}
               </span>
-              <ChevronDown className="w-3.5 h-3.5 text-muted-foreground hidden md:block" />
+              <span className="sr-only">account menu</span>
+              <ChevronDown className="w-3.5 h-3.5 text-muted-foreground hidden md:block" aria-hidden="true" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
               <div className="px-3 py-2 border-b border-border">
@@ -219,10 +219,10 @@ export default function WorkspacesPage() {
                         <p className="text-xs text-foreground-tertiary mt-0.5">{ws.slug}</p>
                         <div className="flex items-center gap-3 mt-1.5 text-xs text-foreground-tertiary">
                           <span className="flex items-center gap-1">
-                            <FolderOpen className="w-3 h-3" />{ws.projects_count ?? 0} projects
+                            <FolderOpen className="w-3 h-3" />{plural(ws.projects_count ?? 0, 'project')}
                           </span>
                           <span className="flex items-center gap-1">
-                            <Users className="w-3 h-3" />{ws.members_count ?? 1} members
+                            <Users className="w-3 h-3" />{plural(ws.members_count ?? 1, 'member')}
                           </span>
                           {ws.updated_at && (
                             <span className="flex items-center gap-1" suppressHydrationWarning>
