@@ -620,6 +620,7 @@ function SecurityTab({ workspaceId }: { workspaceId: string }) {
 
   return (
     <div className="space-y-8">
+      <PasswordSection />
       {canEditPolicy && (
         <div className="space-y-4">
           <div>
@@ -991,6 +992,86 @@ function GitHubSettings({ workspaceId }: { workspaceId: string }) {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+// ── Password & sessions ──────────────────────────────────────────────────────
+
+function PasswordSection() {
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const inputCls = 'w-full border border-border bg-background text-foreground rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring';
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrors({});
+    if (next !== confirm) { setErrors({ password_confirmation: 'Passwords do not match.' }); return; }
+    setBusy(true);
+    try {
+      const { data } = await api.put<{ revoked_tokens: number }>('/auth/password', {
+        current_password: current, password: next, password_confirmation: confirm,
+      });
+      setCurrent(''); setNext(''); setConfirm('');
+      toast.success(`Password changed. Signed out ${data.revoked_tokens} other session${data.revoked_tokens === 1 ? '' : 's'}.`);
+    } catch (err: unknown) {
+      const e2 = err as { response?: { data?: { errors?: Record<string, string[]>; message?: string } } };
+      const fieldErrors = e2.response?.data?.errors ?? {};
+      setErrors(Object.fromEntries(Object.entries(fieldErrors).map(([k, v]) => [k, v[0]])));
+      if (!Object.keys(fieldErrors).length) toast.error(e2.response?.data?.message ?? 'Could not change password.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const signOutOthers = async () => {
+    setBusy(true);
+    try {
+      const { data } = await api.post<{ revoked_tokens: number }>('/auth/logout-others');
+      toast.success(`Signed out ${data.revoked_tokens} other session${data.revoked_tokens === 1 ? '' : 's'}.`);
+    } catch {
+      toast.error('Could not sign out other sessions.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const field = (id: string, label: string, value: string, set: (v: string) => void, autoComplete: string, errKey: string) => (
+    <div>
+      <label htmlFor={id} className="block text-xs font-medium text-foreground-secondary mb-1">{label}</label>
+      <input
+        id={id} type="password" required value={value} autoComplete={autoComplete}
+        onChange={(e) => set(e.target.value)} className={inputCls}
+        aria-invalid={errors[errKey] ? true : undefined}
+        aria-describedby={errors[errKey] ? `${id}-err` : undefined}
+      />
+      {errors[errKey] && <p id={`${id}-err`} className="text-xs text-destructive mt-1">{errors[errKey]}</p>}
+    </div>
+  );
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h2 className="text-base font-semibold text-foreground mb-1">Password &amp; sessions</h2>
+        <p className="text-xs text-muted-foreground">Changing your password signs out every other device and script.</p>
+      </div>
+      <form onSubmit={submit} className="bg-card border rounded-xl p-4 space-y-3 max-w-md">
+        {field('current-password', 'Current password', current, setCurrent, 'current-password', 'current_password')}
+        {field('new-password', 'New password (min. 8 characters)', next, setNext, 'new-password', 'password')}
+        {field('confirm-password', 'Confirm new password', confirm, setConfirm, 'new-password', 'password_confirmation')}
+        <div className="flex flex-wrap gap-2 pt-1">
+          <button type="submit" disabled={busy} className="bg-primary text-primary-foreground text-sm font-medium px-4 py-2 rounded-lg hover:bg-primary-hover disabled:opacity-50">
+            {busy ? 'Saving…' : 'Change password'}
+          </button>
+          <button type="button" disabled={busy} onClick={() => { void signOutOthers(); }} className="border border-border text-sm px-4 py-2 rounded-lg hover:bg-accent disabled:opacity-50">
+            Sign out other sessions
+          </button>
+        </div>
+      </form>
     </div>
   );
 }
