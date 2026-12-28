@@ -293,6 +293,11 @@ function ReportView({ report }: { report: ImportReport }) {
             })}
           </tbody>
         </table>
+        {report.summary.labels && (report.summary.labels.create + report.summary.labels.match) > 0 && (
+          <p className="mt-2 text-xs text-foreground-secondary">
+            Labels: {report.summary.labels.create} new, {report.summary.labels.match} existing (attached to new tasks only).
+          </p>
+        )}
       </div>
 
       {report.ambiguous.length > 0 && (

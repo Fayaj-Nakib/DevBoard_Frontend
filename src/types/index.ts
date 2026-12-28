@@ -475,7 +475,11 @@ export interface ImportReport {
   dry_run: boolean;
   project: { id: string; name: string };
   source: Record<'statuses' | 'milestones' | 'sprints' | 'tasks', number>;
-  summary: Record<'statuses' | 'milestones' | 'sprints' | 'tasks', ImportCounts>;
+  summary: Record<'statuses' | 'milestones' | 'sprints' | 'tasks', ImportCounts> & {
+    /** Present when the plan has task labels. */
+    labels?: { create: number; match: number };
+  };
+
   linked: Record<'milestones' | 'sprints' | 'tasks', number>;
   conflicts: ImportConflict[];
   ambiguous: ImportAmbiguity[];
