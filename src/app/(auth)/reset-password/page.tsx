@@ -100,6 +100,7 @@ function ResetPasswordForm() {
     defaultValues: { password: '', confirmPassword: '' },
   });
 
+  const linkIncomplete = !token || !email;
   const passwordValue = useWatch({ control, name: 'password', defaultValue: '' });
   const confirmValue  = useWatch({ control, name: 'confirmPassword', defaultValue: '' });
   const passwordsMatch = passwordValue && confirmValue && passwordValue === confirmValue;
@@ -113,7 +114,7 @@ function ResetPasswordForm() {
         password_confirmation: values.confirmPassword,
       });
       toast.success('Password updated', {
-        description: 'Please sign in with your new password.',
+        description: 'You were signed out everywhere. Sign in with your new password.',
       });
       router.push('/login');
     } catch (err) {
@@ -138,6 +139,13 @@ function ResetPasswordForm() {
           <div className="w-12 h-12 rounded-xl bg-primary-subtle flex items-center justify-center mx-auto">
             <Lock className="w-6 h-6 text-primary" />
           </div>
+
+          {linkIncomplete && (
+            <div role="alert" className="rounded-lg border border-warning/40 bg-warning-subtle px-4 py-3 text-sm text-foreground">
+              This reset link is incomplete. Open the link from the email again, or{' '}
+              <Link href="/forgot-password" className="text-primary hover:underline">request a new one</Link>.
+            </div>
+          )}
 
           <div className="text-center">
             <h1 className="text-2xl font-semibold text-foreground mt-4">Set new password</h1>
@@ -218,7 +226,7 @@ function ResetPasswordForm() {
               )}
             </div>
 
-            <Button type="submit" className="w-full" disabled={isSubmitting}>
+            <Button type="submit" className="w-full" disabled={isSubmitting || linkIncomplete}>
               {isSubmitting
                 ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Resetting…</>
                 : 'Reset password'

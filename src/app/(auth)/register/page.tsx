@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm, useWatch, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
+import api from '@/lib/api';
 
 /* ─── Password strength ─────────────────────────────────────────────────── */
 function passwordScore(pw: string): number {
@@ -83,6 +84,17 @@ function apiError(err: unknown): string {
 
 export default function RegisterPage() {
   const { register: authRegister } = useAuth();
+  // Bot traps (checked by the API): when the form opened, and a field people never see.
+  const openedAt = useRef<number | null>(null);
+  const [website, setWebsite] = useState('');
+  const [closed, setClosed] = useState(false);
+
+  useEffect(() => {
+    openedAt.current = Date.now();
+    api.get('/auth/config')
+      .then((r) => setClosed(r.data?.registration === 'closed'))
+      .catch(() => { /* assume open; the API still decides */ });
+  }, []);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
 
@@ -102,7 +114,14 @@ export default function RegisterPage() {
 
   const onSubmit = async (values: RegisterForm) => {
     try {
-      await authRegister(values.name, values.email, values.password);
+      await authRegister({
+        name: values.name,
+        email: values.email,
+        password: values.password,
+        terms: values.terms,
+        website,
+        formElapsedMs: openedAt.current ? Date.now() - openedAt.current : undefined,
+      });
     } catch (err) {
       toast.error('Registration failed', { description: apiError(err) });
     }
@@ -122,14 +141,27 @@ export default function RegisterPage() {
           </p>
         </div>
 
+        {closed && (
+          <div role="status" className="rounded-lg border border-border bg-muted px-4 py-3 text-sm text-foreground-secondary">
+            New sign-ups are closed at the moment. If you already have an account,{' '}
+            <Link href="/login" className="text-primary hover:underline">sign in</Link>.
+          </div>
+        )}
+
         {/* Form */}
-        <form onSubmit={(e) => { e.preventDefault(); void handleSubmit(onSubmit)(); }} className="space-y-4">
+        <form onSubmit={(e) => { e.preventDefault(); void handleSubmit(onSubmit)(); }} className={cn('space-y-4', closed && 'hidden')}>
+          {/* Honeypot: hidden from people and assistive tech; bots tend to fill it. */}
+          <div aria-hidden="true" className="absolute -left-[10000px] h-px w-px overflow-hidden">
+            <label htmlFor="website">Website</label>
+            <input id="website" name="website" type="text" tabIndex={-1} autoComplete="off"
+              value={website} onChange={(e) => setWebsite(e.target.value)} />
+          </div>
           {/* Full name */}
           <div className="space-y-1.5">
             <label htmlFor="name" className="text-sm font-medium text-foreground">Full name</label>
             <Input
               id="name"
-              placeholder="Fayaj Nakib"
+              placeholder="Your name"
               autoComplete="name"
               {...register('name')}
               className={cn(errors.name && 'border-destructive focus-visible:ring-destructive')}
