@@ -420,6 +420,8 @@ function ProjectPageInner() {
               key={v.id}
               type="button"
               onClick={() => setActiveTab(v.id)}
+              aria-label={`${v.label} view`}
+              aria-pressed={activeTab === v.id}
               className={cn(
                 'flex items-center gap-1.5 px-2.5 py-1 rounded text-xs transition-all duration-150',
                 activeTab === v.id

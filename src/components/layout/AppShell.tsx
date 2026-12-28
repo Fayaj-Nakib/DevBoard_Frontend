@@ -68,11 +68,17 @@ export function AppShell({
 
       {/* Mobile sidebar (Sheet) */}
       <Sheet open={mobileSidebarOpen} onOpenChange={setMobileSidebarOpen}>
-        <SheetContent side="left" className="p-0 w-[240px] bg-sidebar border-sidebar-border">
+        <SheetContent
+          side="left"
+          aria-label="Navigation"
+          className="p-0 data-[side=left]:w-[260px] data-[side=left]:max-w-[85vw] bg-sidebar border-sidebar-border"
+        >
           <Sidebar
             workspaceId={workspaceId}
             collapsed={false}
+            mobile
             onToggle={() => setMobileSidebarOpen(false)}
+            onNavigate={() => setMobileSidebarOpen(false)}
           />
         </SheetContent>
       </Sheet>

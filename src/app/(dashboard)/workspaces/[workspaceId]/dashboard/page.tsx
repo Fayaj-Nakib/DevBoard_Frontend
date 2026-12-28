@@ -253,7 +253,7 @@ function ProjectListItem({ project, workspaceId }: { project: DashProject; works
           {total > 0 ? `${total - done} open` : '—'}
         </span>
       </button>
-      <Progress value={pct} className="h-[2px] mt-0.5 mx-3" />
+      <Progress value={pct} aria-label={`${project.name} progress`} className="h-[2px] mt-0.5 mx-3" />
     </div>
   );
 }
@@ -312,7 +312,7 @@ function ProjectCard({ project, workspaceId }: { project: DashProject; workspace
         </p>
 
         {/* Progress */}
-        <Progress value={pct} className="h-1.5 mb-2" />
+        <Progress value={pct} aria-label={`${project.name} progress`} className="h-1.5 mb-2" />
         <div className="flex items-center justify-between text-xs text-foreground-tertiary mb-3">
           <span>{pct}% complete</span>
           <span>

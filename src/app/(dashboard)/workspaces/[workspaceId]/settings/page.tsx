@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
 import api from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { toast } from 'sonner';
@@ -15,9 +15,7 @@ const ALL_EVENTS: WebhookEvent[] = [
 
 export default function WorkspaceSettingsPage() {
   const { workspaceId } = useParams<{ workspaceId: string }>();
-  const router = useRouter();
   const searchParams = useSearchParams();
-  const { user, logout } = useAuth();
   const initialTab = searchParams.get('tab');
   const [tab, setTab] = useState<'webhooks' | 'profile' | 'security' | 'members' | 'github'>(
     initialTab === 'security' ? 'security'
@@ -29,30 +27,15 @@ export default function WorkspaceSettingsPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <nav className="bg-card border-b px-6 py-3.5 flex items-center justify-between sticky top-0 z-10">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => router.push(`/workspaces/${workspaceId}/projects`)}
-            className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1"
-          >
-            ← Projects
-          </button>
-          <span className="text-border text-lg">/</span>
-          <h1 className="text-sm font-semibold text-foreground">Workspace Settings</h1>
-        </div>
-        <div className="flex items-center gap-3">
-          <span className="text-sm text-muted-foreground">{user?.name}</span>
-          <button type="button" onClick={logout} className="text-sm text-red-400 hover:text-red-600">Logout</button>
-        </div>
-      </nav>
+      {/* The app shell's top bar already carries navigation and the account menu (incl. log out). */}
 
-      <div className="max-w-3xl mx-auto p-6">
-        <div className="flex gap-1 mb-6 bg-muted rounded-xl p-1 w-fit">
+      <div className="max-w-3xl mx-auto px-4 py-6 md:p-6">
+        <h1 className="text-xl font-semibold text-foreground mb-4">Workspace settings</h1>
+        <div className="flex gap-1 mb-6 bg-muted rounded-xl p-1 w-fit max-w-full overflow-x-auto">
           <button
             type="button"
             onClick={() => setTab('webhooks')}
-            className={`text-sm px-4 py-1.5 rounded-lg font-medium transition-colors ${
+            className={`text-sm px-4 py-1.5 rounded-lg font-medium transition-colors whitespace-nowrap flex-shrink-0 ${
               tab === 'webhooks' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -61,7 +44,7 @@ export default function WorkspaceSettingsPage() {
           <button
             type="button"
             onClick={() => setTab('profile')}
-            className={`text-sm px-4 py-1.5 rounded-lg font-medium transition-colors ${
+            className={`text-sm px-4 py-1.5 rounded-lg font-medium transition-colors whitespace-nowrap flex-shrink-0 ${
               tab === 'profile' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -70,7 +53,7 @@ export default function WorkspaceSettingsPage() {
           <button
             type="button"
             onClick={() => setTab('members')}
-            className={`text-sm px-4 py-1.5 rounded-lg font-medium transition-colors ${
+            className={`text-sm px-4 py-1.5 rounded-lg font-medium transition-colors whitespace-nowrap flex-shrink-0 ${
               tab === 'members' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -79,7 +62,7 @@ export default function WorkspaceSettingsPage() {
           <button
             type="button"
             onClick={() => setTab('security')}
-            className={`text-sm px-4 py-1.5 rounded-lg font-medium transition-colors ${
+            className={`text-sm px-4 py-1.5 rounded-lg font-medium transition-colors whitespace-nowrap flex-shrink-0 ${
               tab === 'security' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -88,7 +71,7 @@ export default function WorkspaceSettingsPage() {
           <button
             type="button"
             onClick={() => setTab('github')}
-            className={`text-sm px-4 py-1.5 rounded-lg font-medium transition-colors ${
+            className={`text-sm px-4 py-1.5 rounded-lg font-medium transition-colors whitespace-nowrap flex-shrink-0 ${
               tab === 'github' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -301,7 +284,7 @@ function WebhookManager({ workspaceId }: { workspaceId: string }) {
                 <button
                   type="button"
                   onClick={() => deleteWebhook(wh.id)}
-                  className="text-xs text-red-400 hover:text-red-600"
+                  className="text-xs text-destructive hover:text-destructive/80"
                 >
                   Delete
                 </button>
@@ -340,7 +323,7 @@ function DeliveryLog({ deliveries, webhookId }: { workspaceId: string; webhookId
               d.response_status && d.response_status < 300
                 ? 'bg-green-50 text-green-600 dark:bg-green-950/50 dark:text-green-400'
                 : d.failed_at
-                ? 'bg-red-50 text-red-500 dark:bg-red-950/50 dark:text-red-400'
+                ? 'bg-red-50 text-destructive dark:bg-red-950/50 dark:text-destructive'
                 : 'bg-muted text-muted-foreground'
             }`}
           >
@@ -533,7 +516,7 @@ function WorkspaceMembersManager({ workspaceId }: { workspaceId: string }) {
       {canManage && (
         <div className="bg-card border rounded-xl p-4 space-y-3">
           <h3 className="text-sm font-semibold text-foreground">Invite member</h3>
-          {error && <p className="text-xs text-red-500">{error}</p>}
+          {error && <p className="text-xs text-destructive">{error}</p>}
           <div className="flex gap-2">
             <input
               type="email"
@@ -580,7 +563,7 @@ function WorkspaceMembersManager({ workspaceId }: { workspaceId: string }) {
               <button
                 type="button"
                 onClick={() => remove(m.id)}
-                className="text-xs text-red-400 hover:text-red-600 flex-shrink-0"
+                className="text-xs text-destructive hover:text-destructive/80 flex-shrink-0"
               >
                 Remove
               </button>
@@ -754,7 +737,7 @@ function TwoFactorSettings() {
         <p className="text-xs text-muted-foreground mb-4">Add an extra layer of security using an authenticator app (Google Authenticator, Authy, etc).</p>
       </div>
 
-      {error && <p className="text-sm text-red-500 bg-red-50 dark:bg-red-950/50 px-3 py-2 rounded-lg">{error}</p>}
+      {error && <p className="text-sm text-destructive bg-red-50 dark:bg-red-950/50 px-3 py-2 rounded-lg">{error}</p>}
 
       {/* Status badge */}
       <div className="bg-card border rounded-xl p-4 flex items-center gap-3">
@@ -940,7 +923,7 @@ function GitHubSettings({ workspaceId }: { workspaceId: string }) {
             <button
               type="button"
               onClick={disconnect}
-              className="text-xs text-red-400 hover:text-red-600 border border-red-200 dark:border-red-800 rounded px-2 py-1"
+              className="text-xs text-destructive hover:text-destructive/80 border border-red-200 dark:border-red-800 rounded px-2 py-1"
             >
               Disconnect
             </button>
@@ -949,7 +932,7 @@ function GitHubSettings({ workspaceId }: { workspaceId: string }) {
 
         {!conn?.connected && (
           <div className="space-y-2">
-            {error && <p className="text-xs text-red-500">{error}</p>}
+            {error && <p className="text-xs text-destructive">{error}</p>}
             <div className="flex gap-2">
               <input
                 type="password"

@@ -81,6 +81,7 @@
 /* ─── CSS custom property definitions ───────────────────────────────────────── */
 @layer base {
   :root {
+    color-scheme: light;
     /* Backgrounds */
     --background:           0 0% 100%;
     --background-secondary: 240 5% 96%;
@@ -89,8 +90,8 @@
     /* Text */
     --foreground:           240 10% 4%;
     --foreground-secondary: 240 4% 36%;
-    --foreground-tertiary:  240 4% 54%;
-    --foreground-muted:     240 4% 70%;
+    --foreground-tertiary:  240 4% 42%;
+    --foreground-muted:     240 4% 46%;
 
     /* Card / popover */
     --card:                 0 0% 100%;
@@ -111,22 +112,22 @@
 
     /* Muted */
     --muted:                240 5% 96%;
-    --muted-foreground:     240 4% 54%;
+    --muted-foreground:     240 4% 42%;
 
     /* Accent */
     --accent:               240 5% 94%;
     --accent-foreground:    240 6% 10%;
 
     /* Semantic */
-    --destructive:          0 84% 60%;
+    --destructive:          0 72% 46%;
     --destructive-foreground: 0 0% 100%;
     --destructive-subtle:   0 84% 97%;
 
-    --success:              142 71% 45%;
+    --success:              142 76% 27%;
     --success-foreground:   0 0% 100%;
     --success-subtle:       142 71% 96%;
 
-    --warning:              38 92% 50%;
+    --warning:              26 90% 37%;
     --warning-foreground:   0 0% 100%;
     --warning-subtle:       38 92% 96%;
 
@@ -159,6 +160,7 @@
   }
 
   .dark {
+    color-scheme: dark;
     /* Backgrounds */
     --background:           240 6% 7%;
     --background-secondary: 240 5% 10%;
@@ -167,8 +169,8 @@
     /* Text */
     --foreground:           0 0% 95%;
     --foreground-secondary: 240 4% 68%;
-    --foreground-tertiary:  240 4% 50%;
-    --foreground-muted:     240 4% 36%;
+    --foreground-tertiary:  240 4% 58%;
+    --foreground-muted:     240 4% 54%;
 
     /* Card / popover */
     --card:               240 5% 10%;
@@ -177,7 +179,7 @@
     --popover-foreground: 0 0% 95%;
 
     /* Primary */
-    --primary:                   262 83% 65%;
+    --primary:                   262 83% 62%;
     --primary-foreground:        0 0% 100%;
     --primary-hover:             262 83% 70%;
     --primary-subtle:            262 83% 14%;
@@ -189,7 +191,7 @@
 
     /* Muted */
     --muted:            240 4% 14%;
-    --muted-foreground: 240 4% 50%;
+    --muted-foreground: 240 4% 58%;
 
     /* Accent */
     --accent:            240 4% 14%;
@@ -201,11 +203,11 @@
     --destructive-subtle:   0 72% 12%;
 
     --success:         142 71% 40%;
-    --success-foreground: 0 0% 100%;
+    --success-foreground: 240 10% 4%;
     --success-subtle:  142 71% 10%;
 
     --warning:         38 92% 50%;
-    --warning-foreground: 0 0% 100%;
+    --warning-foreground: 240 10% 4%;
     --warning-subtle:  38 92% 11%;
 
     /* Borders */

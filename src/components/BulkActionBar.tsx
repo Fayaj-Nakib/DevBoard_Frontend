@@ -177,7 +177,7 @@ export default function BulkActionBar({ selectedIds, workspaceId, projectId, onC
       <button
         type="button"
         onClick={onClear}
-        className="text-sm text-white/60 hover:text-white"
+        className="text-sm text-white/80 hover:text-white"
         aria-label="Deselect all"
       >
         ✕

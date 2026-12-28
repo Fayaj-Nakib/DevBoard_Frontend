@@ -960,6 +960,7 @@ export default function TaskDetailModal({
 
             {subtasks.length > 0 && (
               <Progress
+                aria-label="Subtask progress"
                 value={Math.round((doneSubtasks / subtasks.length) * 100)}
                 className="mb-3"
               />

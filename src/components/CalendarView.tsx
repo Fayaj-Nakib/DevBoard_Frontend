@@ -190,28 +190,38 @@ export default function CalendarView({ workspaceId, projectId, currentUserId, on
               return (
                 <div
                   key={idx}
+                  // Mouse users can click anywhere in the cell; keyboard and screen-reader
+                  // users get the day-number button below (no nested interactive roles).
                   onClick={create}
-                  onKeyDown={(e) => {
-                    if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); create(); }
-                  }}
-                  role={cell.day && onCreateWithDate ? 'button' : undefined}
-                  tabIndex={cell.day && onCreateWithDate ? 0 : undefined}
-                  aria-label={cell.day ? `${MONTH_NAMES[month]} ${cell.day}: ${dayTasks.length} task${dayTasks.length === 1 ? '' : 's'}${onCreateWithDate ? ', press Enter to add a task' : ''}` : undefined}
-                  className={`min-h-[90px] p-1.5 border-r border-b border-border relative focus-visible:outline-2 focus-visible:outline-ring
-                    ${cell.day ? 'cursor-pointer hover:bg-muted/60' : 'bg-muted/30'}
+                  className={`min-h-[90px] p-1.5 border-r border-b border-border relative
+                    ${cell.day ? (onCreateWithDate ? 'cursor-pointer hover:bg-muted/60' : '') : 'bg-muted/30'}
                     ${idx % 7 === 6 ? 'border-r-0' : ''}
                   `}
                 >
                   {cell.day && (
                     <>
-                      <div
-                        suppressHydrationWarning
-                        className={`text-xs font-medium mb-1 w-6 h-6 flex items-center justify-center rounded-full ${
-                          isToday ? 'bg-primary text-primary-foreground' : 'text-foreground-secondary'
-                        }`}
-                      >
-                        {cell.day}
-                      </div>
+                      {onCreateWithDate ? (
+                        <button
+                          type="button"
+                          suppressHydrationWarning
+                          onClick={(e) => { e.stopPropagation(); create(); }}
+                          aria-label={`${MONTH_NAMES[month]} ${cell.day}, ${dayTasks.length} task${dayTasks.length === 1 ? '' : 's'}. Add task`}
+                          className={`text-xs font-medium mb-1 w-6 h-6 flex items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-ring ${
+                            isToday ? 'bg-primary text-primary-foreground' : 'text-foreground-secondary hover:bg-accent'
+                          }`}
+                        >
+                          {cell.day}
+                        </button>
+                      ) : (
+                        <div
+                          suppressHydrationWarning
+                          className={`text-xs font-medium mb-1 w-6 h-6 flex items-center justify-center rounded-full ${
+                            isToday ? 'bg-primary text-primary-foreground' : 'text-foreground-secondary'
+                          }`}
+                        >
+                          {cell.day}
+                        </div>
+                      )}
                       <div className="space-y-0.5">
                         {visible.map((task) => (
                           <button

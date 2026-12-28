@@ -268,7 +268,7 @@ export default function SprintDetailPage() {
 
           {sprint.tasks_count > 0 && (
             <div className="flex items-center gap-3 mt-3">
-              <Progress value={progressPct} className="w-48">
+              <Progress value={progressPct} aria-label="Sprint progress" className="w-48">
                 <ProgressTrack className="h-2">
                   <ProgressIndicator />
                 </ProgressTrack>
@@ -505,10 +505,9 @@ function TaskRow({ task, done = false }: { task: Task; done?: boolean }) {
       onClick={() => router.push(`/workspaces/${workspaceId}/projects/${projectId}?task=${task.id}`)}
       className={cn(
         'flex items-center gap-3 px-3 py-2 rounded-lg border border-border hover:border-border-strong hover:bg-accent/30 cursor-pointer transition-all group mb-1',
-        done && 'opacity-60',
       )}
     >
-      <div className={cn('w-2 h-2 rounded-full flex-shrink-0', priorityColors[task.priority] ?? 'bg-muted-foreground')} />
+      <div className={cn('w-2 h-2 rounded-full flex-shrink-0', priorityColors[task.priority] ?? 'bg-muted-foreground', done && 'opacity-60')} />
       <span className={cn('flex-1 text-sm truncate', done && 'line-through text-foreground-tertiary')}>
         {task.title}
       </span>

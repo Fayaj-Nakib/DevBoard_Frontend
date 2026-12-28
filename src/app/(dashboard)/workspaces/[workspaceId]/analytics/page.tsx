@@ -126,7 +126,9 @@ export default function WorkspaceAnalyticsPage() {
           <p className="text-sm text-foreground-tertiary mt-0.5">Workspace overview</p>
         </div>
         <Select value={range} onValueChange={(v) => { if (v) setRange(v); }}>
-          <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-36" aria-label="Time range">
+            <SelectValue>{(v: string) => ({ '7': 'Last 7 days', '30': 'Last 30 days', '90': 'Last 90 days' } as Record<string, string>)[v] ?? v}</SelectValue>
+          </SelectTrigger>
           <SelectContent>
             <SelectItem value="7">Last 7 days</SelectItem>
             <SelectItem value="30">Last 30 days</SelectItem>

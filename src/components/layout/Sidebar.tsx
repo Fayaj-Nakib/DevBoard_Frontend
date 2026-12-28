@@ -1,6 +1,7 @@
 'use client';
 
-import { usePathname, useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import {
@@ -59,6 +60,10 @@ interface Props {
   workspaceId: string;
   collapsed: boolean;
   onToggle: () => void;
+  /** Rendered inside the mobile drawer: full width, no collapse control. */
+  mobile?: boolean;
+  /** Called after a nav link is followed (closes the mobile drawer). */
+  onNavigate?: () => void;
 }
 
 function NavLink({
@@ -66,53 +71,56 @@ function NavLink({
   workspaceId,
   active,
   collapsed,
+  onNavigate,
 }: {
   item: NavItem;
   workspaceId: string;
   active: boolean;
   collapsed: boolean;
+  onNavigate?: () => void;
 }) {
-  const router = useRouter();
   const href = item.href(workspaceId);
-
-  const inner = (
-    <button
-      type="button"
-      onClick={() => router.push(href)}
-      className={cn(
-        'w-full flex items-center gap-3 rounded-md px-2.5 py-2 text-sm font-medium transition-colors',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring',
-        active
-          ? 'bg-sidebar-accent text-sidebar-accent-foreground'
-          : 'text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground',
-        collapsed && 'justify-center px-2',
-      )}
-    >
-      <item.icon className={cn('flex-shrink-0', collapsed ? 'w-5 h-5' : 'w-4 h-4')} />
-      {!collapsed && <span className="truncate">{item.label}</span>}
-    </button>
+  const className = cn(
+    'w-full flex items-center gap-3 rounded-md px-2.5 py-2 text-sm font-medium transition-colors',
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring',
+    active
+      ? 'bg-sidebar-accent text-sidebar-accent-foreground'
+      : 'text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground',
+    collapsed && 'justify-center px-2',
   );
 
   if (collapsed) {
+    // The tooltip trigger renders the link itself (no button wrapped around a link).
     return (
       <Tooltip>
-        <TooltipTrigger>{inner}</TooltipTrigger>
+        <TooltipTrigger
+          render={
+            <Link href={href} aria-label={item.label} aria-current={active ? 'page' : undefined} className={className}>
+              <item.icon className="flex-shrink-0 w-5 h-5" />
+            </Link>
+          }
+        />
         <TooltipContent side="right">{item.label}</TooltipContent>
       </Tooltip>
     );
   }
 
-  return inner;
+  return (
+    <Link href={href} aria-current={active ? 'page' : undefined} className={className} onClick={onNavigate}>
+      <item.icon className="flex-shrink-0 w-4 h-4" />
+      <span className="truncate">{item.label}</span>
+    </Link>
+  );
 }
 
-export function Sidebar({ workspaceId, collapsed, onToggle }: Props) {
+export function Sidebar({ workspaceId, collapsed, onToggle, mobile = false, onNavigate }: Props) {
   const pathname = usePathname();
 
   return (
     <aside
       className={cn(
         'relative flex flex-col h-full bg-sidebar border-r border-sidebar-border sidebar-transition overflow-hidden',
-        collapsed ? 'w-14' : 'w-56',
+        mobile ? 'w-full' : collapsed ? 'w-14' : 'w-56',
       )}
     >
       {/* Logo area */}
@@ -146,6 +154,7 @@ export function Sidebar({ workspaceId, collapsed, onToggle }: Props) {
                 workspaceId={workspaceId}
                 active={active}
                 collapsed={collapsed}
+                onNavigate={onNavigate}
               />
             );
           })}
@@ -153,7 +162,7 @@ export function Sidebar({ workspaceId, collapsed, onToggle }: Props) {
 
         {!collapsed && (
           <div className="mt-4 pt-3 border-t border-sidebar-border">
-            <p className="px-2.5 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-sidebar-foreground/50">
+            <p className="px-2.5 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-sidebar-foreground/70">
               Settings
             </p>
             <NavLink
@@ -166,31 +175,38 @@ export function Sidebar({ workspaceId, collapsed, onToggle }: Props) {
               workspaceId={workspaceId}
               active={pathname.includes('/settings')}
               collapsed={false}
+              onNavigate={onNavigate}
             />
           </div>
         )}
       </nav>
 
-      {/* Collapse toggle */}
-      <div className={cn('flex-shrink-0 border-t border-sidebar-border py-2', collapsed ? 'px-1.5' : 'px-2')}>
-        <Tooltip>
-          <TooltipTrigger>
-            <button
-              type="button"
-              onClick={onToggle}
-              className={cn(
-                'w-full flex items-center gap-2 rounded-md px-2.5 py-2 text-xs font-medium',
-                'text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-sidebar-accent/60 transition-colors',
-                collapsed && 'justify-center',
-              )}
-            >
-              {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
-              {!collapsed && <span>Collapse</span>}
-            </button>
-          </TooltipTrigger>
-          {collapsed && <TooltipContent side="right">Expand sidebar</TooltipContent>}
-        </Tooltip>
-      </div>
+      {/* Collapse toggle (desktop only; the mobile drawer has its own close button) */}
+      {!mobile && (
+        <div className={cn('flex-shrink-0 border-t border-sidebar-border py-2', collapsed ? 'px-1.5' : 'px-2')}>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <button
+                  type="button"
+                  onClick={onToggle}
+                  aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                  aria-expanded={!collapsed}
+                  className={cn(
+                    'w-full flex items-center gap-2 rounded-md px-2.5 py-2 text-xs font-medium',
+                    'text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent/60 transition-colors',
+                    collapsed && 'justify-center',
+                  )}
+                >
+                  {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+                  {!collapsed && <span>Collapse</span>}
+                </button>
+              }
+            />
+            {collapsed && <TooltipContent side="right">Expand sidebar</TooltipContent>}
+          </Tooltip>
+        </div>
+      )}
     </aside>
   );
 }

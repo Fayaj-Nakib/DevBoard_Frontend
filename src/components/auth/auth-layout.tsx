@@ -28,7 +28,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
           <h2 className="text-4xl font-bold text-white leading-tight">
             Ship faster.<br />Stay aligned.
           </h2>
-          <p className="text-white/70 text-base mt-3 leading-relaxed">
+          <p className="text-white/90 text-base mt-3 leading-relaxed">
             Tasks, sprints, and timelines built for developer teams.
           </p>
         </div>

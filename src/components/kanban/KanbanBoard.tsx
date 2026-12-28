@@ -250,6 +250,11 @@ function TaskCard({
       style={{ transform: CSS.Transform.toString(transform), transition }}
       {...(overlay ? {} : attributes)}
       {...(overlay ? {} : listeners)}
+      // The card is the keyboard drag handle (Space/Enter picks it up). It holds other
+      // controls, so expose it as a labelled group rather than a button.
+      role={overlay ? undefined : 'group'}
+      aria-roledescription={overlay ? undefined : 'draggable task'}
+      aria-label={overlay ? undefined : task.title}
       onClick={() => {
         if (onSelect && selected !== undefined) { onSelect(task.id); return; }
         onTaskClick(task);
@@ -335,9 +340,19 @@ function TaskCard({
         </div>
       )}
 
-      {/* Title */}
+      {/* Title: also the keyboard way to open the task (the card itself drags). */}
       <p className="text-sm font-medium leading-snug line-clamp-2 mb-2 pr-1 text-foreground">
-        {task.title}
+        {overlay ? task.title : (
+          <button
+            type="button"
+            className="text-left rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
+            onPointerDown={(e) => e.stopPropagation()}
+            onKeyDown={(e) => e.stopPropagation()}
+            onClick={(e) => { e.stopPropagation(); onTaskClick(task); }}
+          >
+            {task.title}
+          </button>
+        )}
       </p>
 
       {/* Subtask progress */}
@@ -725,7 +740,7 @@ export default function KanbanBoard({
                   ))}
                   {colTasks.length === 0 && (
                     <div className="flex items-center justify-center h-20 border-2 border-dashed border-border rounded-lg">
-                      <p className="text-xs text-foreground-muted">{readOnly ? 'No tasks' : 'Drop here'}</p>
+                      <p className="text-xs text-foreground-tertiary">{readOnly ? 'No tasks' : 'Drop here'}</p>
                     </div>
                   )}
                 </DroppableBody>
