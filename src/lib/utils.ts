@@ -42,9 +42,23 @@ export function formatRelativeTime(date: string | Date): string {
 }
 
 /** True when dueDate is non-null and in the past */
+/**
+ * Parse a date-only value ("2027-01-05", or the date part of an ISO string) as a LOCAL
+ * calendar date. `new Date('2027-01-05')` is UTC midnight, which is the previous day west
+ * of UTC and made tasks due today count as overdue east of UTC.
+ */
+export function parseDate(value: string | Date): Date {
+  if (value instanceof Date) return value;
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(value);
+}
+
+/** True when a due date is before today (local). A task due today is not overdue. */
 export function isOverdue(dueDate: string | Date | null): boolean {
   if (!dueDate) return false;
-  return new Date(dueDate) < new Date();
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return parseDate(dueDate) < today;
 }
 
 /** Deterministic avatar colour from a user id or name */

@@ -278,6 +278,16 @@ export default function ProjectsPage() {
 
   useEffect(() => { fetchProjects(); }, [fetchProjects]);
 
+  // /projects?new=1 (e.g. from the dashboard's "New project") opens the create dialog.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('new') !== '1') return;
+    params.delete('new');
+    const qs = params.toString();
+    window.history.replaceState(null, '', `${window.location.pathname}${qs ? `?${qs}` : ''}`);
+    void Promise.resolve().then(() => setDialogOpen(true));
+  }, []);
+
   const handleCreated = (project: Project) => setProjects((prev) => [project, ...prev]);
 
   return (

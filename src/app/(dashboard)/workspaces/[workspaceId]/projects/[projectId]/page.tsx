@@ -115,6 +115,7 @@ function ProjectPageInner() {
     status:        searchParams.get('status') ?? undefined,
     has_subtasks:  searchParams.get('has_subtasks') === '1' || undefined,
     is_overdue:    searchParams.get('is_overdue') === '1' || undefined,
+    is_rescheduled: searchParams.get('is_rescheduled') === '1' || undefined,
     watcher_id:    searchParams.get('watcher_id') ?? undefined,
     sort_by:       (searchParams.get('sort_by') as TaskFilters['sort_by']) ?? undefined,
     sort_dir:      (searchParams.get('sort_dir') as TaskFilters['sort_dir']) ?? undefined,
@@ -135,6 +136,7 @@ function ProjectPageInner() {
     if (newFilters.status)        p.set('status', newFilters.status);
     if (newFilters.has_subtasks)  p.set('has_subtasks', '1');
     if (newFilters.is_overdue)    p.set('is_overdue', '1');
+    if (newFilters.is_rescheduled) p.set('is_rescheduled', '1');
     if (newFilters.watcher_id)    p.set('watcher_id', newFilters.watcher_id);
     if (newFilters.sort_by)       p.set('sort_by', newFilters.sort_by);
     if (newFilters.sort_dir)      p.set('sort_dir', newFilters.sort_dir);
@@ -144,7 +146,26 @@ function ProjectPageInner() {
 
   const clearFilters = () => { router.push('?', { scroll: false }); };
 
-  const { tasks, loading, reorder, refresh } = useTasks(workspaceId, projectId, filters, echo);
+  const { tasks: allTasks, loading, error: tasksError, reorder, refresh } = useTasks(workspaceId, projectId, filters, echo);
+
+  // The toolbar search filters the board and list views (title, description, labels).
+  const tasks = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return allTasks;
+    const out: typeof allTasks = {};
+    for (const [col, list] of Object.entries(allTasks)) {
+      out[col] = list.filter((t) =>
+        t.title.toLowerCase().includes(q)
+        || (t.description ?? '').toLowerCase().includes(q)
+        || (t.labels ?? []).some((l) => l.name.toLowerCase().includes(q)),
+      );
+    }
+    return out;
+  }, [allTasks, searchQuery]);
+  const matchCount = useMemo(() => Object.values(tasks).reduce((n, l) => n + l.length, 0), [tasks]);
+
+  // Project viewers get a read-only board (the API enforces this too).
+  const readOnly = project?.my_role === 'viewer';
 
   /* ── Modal state ─────────────────────────────────────────────────────────── */
   const [selectedTaskId, setSelectedTaskId]     = useState<string | null>(null);
@@ -155,6 +176,30 @@ function ProjectPageInner() {
   const [createStatusId, setCreateStatusId]     = useState<string | undefined>();
   const [createWithDate, setCreateWithDate]     = useState<string | undefined>();
   const [selectedIds, setSelectedIds]           = useState<Set<string>>(new Set());
+
+  // ?task=<id> (e.g. from a notification) opens that task's detail once.
+  const linkedTask = searchParams.get('task');
+  useEffect(() => {
+    if (!linkedTask) return;
+    const p = new URLSearchParams(searchParams.toString());
+    p.delete('task');
+    const qs = p.toString();
+    router.replace(qs ? `?${qs}` : '?', { scroll: false });
+    void Promise.resolve().then(() => setSelectedTaskId(linkedTask));
+  }, [linkedTask, searchParams, router]);
+
+  // ?new=1 (e.g. from the dashboard's "New task") opens the create-task dialog once.
+  const wantsNew = searchParams.get('new') === '1';
+  useEffect(() => {
+    if (!wantsNew || !project) return;
+    const p = new URLSearchParams(searchParams.toString());
+    p.delete('new');
+    const qs = p.toString();
+    router.replace(qs ? `?${qs}` : '?', { scroll: false });
+    if (project.my_role !== 'viewer') {
+      void Promise.resolve().then(() => { setCreateStatusId(undefined); setShowCreate(true); });
+    }
+  }, [wantsNew, searchParams, router, project]);
 
   /* ── Keyboard shortcut ───────────────────────────────────────────────────── */
   useEffect(() => {
@@ -238,6 +283,7 @@ function ProjectPageInner() {
   const filterChips: { key: string; label: string }[] = [];
   if (filters.status)     filterChips.push({ key: 'status',    label: `Status: ${filters.status}` });
   if (filters.is_overdue) filterChips.push({ key: 'is_overdue', label: 'Overdue' });
+  if (filters.is_rescheduled) filterChips.push({ key: 'is_rescheduled', label: 'Rescheduled' });
   if (filters.has_subtasks) filterChips.push({ key: 'has_subtasks', label: 'Has subtasks' });
   if ((filters.assignee_ids?.length ?? 0) > 0) filterChips.push({ key: 'assignee_ids', label: `${filters.assignee_ids!.length} assignee(s)` });
   if ((filters.label_ids?.length ?? 0) > 0)    filterChips.push({ key: 'label_ids', label: `${filters.label_ids!.length} label(s)` });
@@ -456,8 +502,11 @@ function ProjectPageInner() {
         <div className="relative flex-shrink-0">
           <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3 h-3 text-foreground-tertiary pointer-events-none" />
           <input
+            type="search"
+            aria-label="Search tasks in this project"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Escape') setSearchQuery(''); }}
             placeholder="Search tasks…"
             className={cn(
               'h-7 pl-7 pr-3 text-xs bg-muted rounded-md border border-transparent',
@@ -468,15 +517,22 @@ function ProjectPageInner() {
           />
         </div>
 
+        {readOnly && (
+          <span className="h-7 inline-flex items-center px-2 text-xs rounded-md bg-muted text-foreground-secondary flex-shrink-0"
+            title="You have view-only access to this project">
+            View only
+          </span>
+        )}
+
         {/* Create task */}
-        <Button
+        {!readOnly && <Button
           size="sm"
           className="h-7 text-xs flex-shrink-0"
           onClick={() => { setCreateStatusId(undefined); setShowCreate(true); }}
         >
           <Plus className="w-3.5 h-3.5 mr-1" />
           New task
-        </Button>
+        </Button>}
 
         {/* Command palette */}
         <button
@@ -500,6 +556,20 @@ function ProjectPageInner() {
             onChange={handleFilterChange}
           />
         </div>
+      )}
+
+      {tasksError && !loading && (
+        <div role="alert" className="mx-6 mt-3 flex items-center gap-3 rounded-lg border border-destructive/40 bg-destructive-subtle px-3 py-2 text-xs text-foreground">
+          Couldn&apos;t load tasks.
+          <button type="button" onClick={refresh} className="underline underline-offset-2 hover:no-underline">Retry</button>
+        </div>
+      )}
+      {searchQuery.trim() && (activeTab === 'board' || activeTab === 'list') && (
+        <p className="px-6 pt-2 text-xs text-foreground-tertiary" aria-live="polite">
+          {matchCount} task{matchCount === 1 ? '' : 's'} match &ldquo;{searchQuery.trim()}&rdquo;
+          {' · '}
+          <button type="button" className="underline underline-offset-2" onClick={() => setSearchQuery('')}>Clear</button>
+        </p>
       )}
 
       {/* ── Layer 3: Content ──────────────────────────────────────────────── */}
@@ -532,6 +602,7 @@ function ProjectPageInner() {
               onAddStatus={handleAddStatus}
               selectedIds={selectedIds}
               onSelectTask={toggleSelectTask}
+              readOnly={readOnly}
             />
           )}
         </div>

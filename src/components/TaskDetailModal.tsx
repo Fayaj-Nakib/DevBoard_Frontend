@@ -13,7 +13,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
 import api from '@/lib/api';
 import {
-  cn, getStatusColor, initials, avatarBg, isOverdue, formatRelativeTime,
+  cn, getStatusColor, initials, avatarBg, isOverdue, formatRelativeTime, parseDate,
 } from '@/lib/utils';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
@@ -628,7 +628,7 @@ export default function TaskDetailModal({
               >
                 <Calendar className="w-3.5 h-3.5" />
                 {task.due_date
-                  ? format(new Date(task.due_date), 'MMM d')
+                  ? format(parseDate(task.due_date), 'MMM d')
                   : 'Due date'}
               </PopoverTrigger>
               <PopoverContent className="w-auto p-3">
@@ -720,7 +720,7 @@ export default function TaskDetailModal({
                 <Popover>
                   <PopoverTrigger className="text-sm text-foreground hover:bg-accent/50 rounded px-1.5 py-0.5 -ml-1.5 transition-colors cursor-pointer outline-none">
                     {task.started_at
-                      ? format(new Date(task.started_at), 'MMM d, yyyy')
+                      ? format(parseDate(task.started_at), 'MMM d, yyyy')
                       : <span className="text-foreground-tertiary">None</span>}
                   </PopoverTrigger>
                   <PopoverContent className="w-auto p-3">
@@ -742,15 +742,55 @@ export default function TaskDetailModal({
                   task.due_date && isOverdue(task.due_date) ? 'text-destructive' : 'text-foreground',
                 )}>
                   {task.due_date
-                    ? format(new Date(task.due_date), 'MMM d, yyyy')
+                    ? format(parseDate(task.due_date), 'MMM d, yyyy')
                     : <span className="text-foreground-tertiary">None</span>}
                 </span>
+              </MetaField>
+
+              {task.original_due_date && task.due_date && task.original_due_date !== task.due_date && (
+                <MetaField label="Planned for">
+                  <span className="text-sm text-foreground-secondary" title="Due date in the original plan">
+                    {format(parseDate(task.original_due_date), 'MMM d, yyyy')}
+                    <span className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-warning-subtle text-foreground">rescheduled</span>
+                  </span>
+                </MetaField>
+              )}
+
+              {/* Planned time */}
+              <MetaField label="Planned time">
+                <Popover>
+                  <PopoverTrigger
+                    aria-label="Edit planned minutes"
+                    className="text-sm text-foreground hover:bg-accent/50 rounded px-1.5 py-0.5 -ml-1.5 transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    {task.planned_minutes ? `${task.planned_minutes} min` : <span className="text-foreground-tertiary">None</span>}
+                    {task.total_logged_minutes ? (
+                      <span className="ml-1.5 text-xs text-foreground-tertiary">· {task.total_logged_minutes} logged</span>
+                    ) : null}
+                  </PopoverTrigger>
+                  <PopoverContent className="w-40 p-2">
+                    <label htmlFor="td-planned" className="block text-xs text-foreground-secondary mb-1">Planned minutes</label>
+                    <input
+                      id="td-planned"
+                      type="number"
+                      min="0"
+                      max="1440"
+                      step="5"
+                      defaultValue={task.planned_minutes ?? ''}
+                      placeholder="e.g. 45"
+                      onBlur={(e) => {
+                        const v = e.target.value;
+                        void immediateUpdate({ planned_minutes: v ? Number(v) : null });
+                      }}
+                      className="w-full text-sm border border-border rounded px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-ring bg-background text-foreground"
+                    />
+                  </PopoverContent>
+                </Popover>
               </MetaField>
 
               {/* Story points */}
               <MetaField label="Story points">
                 <Popover>
-                  <PopoverTrigger className="text-sm text-foreground hover:bg-accent/50 rounded px-1.5 py-0.5 -ml-1.5 transition-colors cursor-pointer outline-none">
+                  <PopoverTrigger aria-label="Edit story points" className="text-sm text-foreground hover:bg-accent/50 rounded px-1.5 py-0.5 -ml-1.5 transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring">
                     {task.estimate ?? <span className="text-foreground-tertiary">None</span>}
                   </PopoverTrigger>
                   <PopoverContent className="w-32 p-2">
@@ -759,6 +799,7 @@ export default function TaskDetailModal({
                       min="0"
                       max="9999"
                       defaultValue={task.estimate ?? ''}
+                      aria-label="Story points"
                       placeholder="Points"
                       onBlur={(e) => {
                         const v = e.target.value;
@@ -951,7 +992,7 @@ export default function TaskDetailModal({
                       'text-xs opacity-0 group-hover:opacity-100 transition-opacity',
                       isOverdue(st.due_date) ? 'text-destructive' : 'text-foreground-tertiary',
                     )}>
-                      {format(new Date(st.due_date), 'MMM d')}
+                      {format(parseDate(st.due_date), 'MMM d')}
                     </span>
                   )}
                 </div>

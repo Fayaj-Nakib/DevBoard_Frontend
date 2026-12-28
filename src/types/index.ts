@@ -22,6 +22,10 @@ export interface Project {
   description?: string;
   status: 'active' | 'archived';
   tasks_count?: number;
+  done_tasks_count?: number;
+  overdue_tasks_count?: number;
+  /** The caller's effective role in this project. */
+  my_role?: 'manager' | 'editor' | 'viewer' | null;
   github_repo?: string | null;
 }
 
@@ -136,6 +140,10 @@ export interface Task {
   github_issue_number?: number | null;
   github_pr_number?: number | null;
   github_pr_state?: 'open' | 'closed' | 'merged' | null;
+  planned_minutes?: number | null;
+  original_due_date?: string | null;
+  completed_at?: string | null;
+  total_logged_minutes?: number;
 }
 
 export interface TaskFilters {
@@ -148,6 +156,7 @@ export interface TaskFilters {
   status?: string;
   has_subtasks?: boolean;
   is_overdue?: boolean;
+  is_rescheduled?: boolean;
   watcher_id?: string;
   sort_by?: 'due_date' | 'created_at' | 'title' | 'estimate';
   sort_dir?: 'asc' | 'desc';
@@ -161,6 +170,10 @@ export interface Notification {
     task_id?: string;
     task_title?: string;
     project?: string;
+    project_name?: string;
+    project_id?: string;
+    workspace_id?: string;
+    tasks_created?: number;
     action?: string;
     from?: string;
     to?: string;
@@ -221,7 +234,11 @@ export interface BurndownDay {
 }
 
 export interface BurndownData {
-  sprint: { id: string; name: string; start_date: string; end_date: string; total_points: number };
+  sprint: {
+    id: string; name: string; start_date: string | null; end_date: string | null; total_points: number;
+    /** 'points' when the sprint has story points, else 'tasks' (count). */
+    unit?: 'points' | 'tasks'; total_tasks?: number; done_tasks?: number;
+  };
   daily: BurndownDay[];
 }
 
@@ -233,15 +250,20 @@ export interface WorkloadTask {
   status: string;
   priority: TaskPriority;
   estimate?: number;
+  planned_minutes?: number | null;
   is_overdue: boolean;
 }
 
 export interface WorkloadMember {
-  user: { id: string; name: string; email: string };
+  /** id is 'unassigned' for the bucket of tasks nobody is assigned to. */
+  user: { id: string; name: string; email: string | null };
   tasks: WorkloadTask[];
   total_tasks: number;
   overdue_count: number;
   total_estimate: number;
+  planned_minutes?: number;
+  today_planned_minutes?: number;
+  daily_planned_minutes?: Record<string, number>;
 }
 
 // ── Analytics ────────────────────────────────────────────────────────────────
@@ -255,6 +277,12 @@ export interface ProjectStats {
   tasks_by_assignee: { id: string; name: string; count: number }[];
   tasks_created_last_30_days: number;
   tasks_completed_last_30_days: number;
+  rescheduled_tasks?: number;
+  planned_minutes?: number;
+  planned_minutes_done?: number;
+  logged_minutes?: number;
+  progress_by_label?: { id: string; name: string; color: string; total: number; done: number; planned_minutes: number }[];
+  days?: number;
   projects_count?: number;
   active_sprints_count?: number;
 }
@@ -481,4 +509,32 @@ export interface GitHubIssue {
   state: string;
   url: string;
   labels: { name: string; color: string }[];
+}
+
+// ── Dashboard summary (GET /workspaces/{ws}/dashboard) ──────────────────────
+export interface DashboardTask {
+  id: string;
+  project_id: string;
+  title: string;
+  status: TaskStatus;
+  priority: TaskPriority;
+  due_date: string | null;
+  original_due_date: string | null;
+  planned_minutes: number | null;
+  project?: { id: string; name: string };
+  labels?: { id: string; name: string; color: string }[];
+}
+
+export interface DashboardSummary {
+  date: string;
+  scope: 'mine' | 'all';
+  counts: {
+    total: number; done: number; open: number; overdue: number; due_today: number;
+    due_next_7_days: number; rescheduled: number; in_progress: number; completion_rate: number;
+  };
+  trend: { completed_this_week: number; completed_last_week: number; created_this_week: number };
+  today: { planned_minutes: number; planned_minutes_remaining: number; logged_minutes: number; tasks: DashboardTask[] };
+  overdue: DashboardTask[];
+  upcoming: DashboardTask[];
+  in_progress: DashboardTask[];
 }

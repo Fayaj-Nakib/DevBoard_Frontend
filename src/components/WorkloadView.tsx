@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { AlertCircle, ChevronDown } from 'lucide-react';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 
 import api from '@/lib/api';
 import { cn, initials, isOverdue } from '@/lib/utils';
@@ -18,6 +18,12 @@ interface Props {
   workspaceId: string;
   projectId: string;
   onTaskClick: (taskId: string) => void;
+}
+
+function fmtMinutes(m: number): string {
+  const h = Math.floor(m / 60);
+  const r = m % 60;
+  return h ? (r ? `${h}h ${r}m` : `${h}h`) : `${r}m`;
 }
 
 function loadColor(total: number): string {
@@ -103,7 +109,7 @@ export default function WorkloadView({ workspaceId, projectId, onTaskClick }: Pr
         <div className="flex flex-col items-center justify-center py-16 text-center">
           <span className="text-4xl mb-3">👥</span>
           <p className="text-sm font-medium text-foreground-secondary mb-1">No workload data</p>
-          <p className="text-xs text-foreground-tertiary">Assign tasks to members to see workload</p>
+          <p className="text-xs text-foreground-tertiary">No open tasks in this selection</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -124,9 +130,14 @@ export default function WorkloadView({ workspaceId, projectId, onTaskClick }: Pr
                       <div className="flex items-center gap-1.5 mt-0.5">
                         <div className={cn('w-2 h-2 rounded-full flex-shrink-0', barColor)} />
                         <span className="text-xs text-foreground-tertiary">
-                          {load} open · {m.overdue_count} overdue · {m.total_estimate} pts
+                          {load} open · {m.overdue_count} overdue
+                          {m.total_estimate ? ` · ${m.total_estimate} pts` : ''}
+                          {m.planned_minutes ? ` · ${fmtMinutes(m.planned_minutes)} planned` : ''}
                         </span>
                       </div>
+                      {m.today_planned_minutes ? (
+                        <p className="text-xs text-foreground-secondary mt-0.5">Today: {fmtMinutes(m.today_planned_minutes)} planned</p>
+                      ) : null}
                     </div>
                   </div>
 
@@ -146,10 +157,11 @@ export default function WorkloadView({ workspaceId, projectId, onTaskClick }: Pr
                     </CollapsibleTrigger>
                     <CollapsibleContent className="space-y-1 mt-2">
                       {m.tasks.slice(0, 5).map((t) => (
-                        <div
+                        <button
+                          type="button"
                           key={t.id}
                           onClick={() => onTaskClick(t.id)}
-                          className="flex items-center gap-2 text-xs py-1 px-2 rounded hover:bg-accent/50 cursor-pointer transition-colors"
+                          className="w-full text-left flex items-center gap-2 text-xs py-1 px-2 rounded hover:bg-accent/50 cursor-pointer transition-colors"
                         >
                           <span
                             className={cn(
@@ -165,10 +177,10 @@ export default function WorkloadView({ workspaceId, projectId, onTaskClick }: Pr
                               'flex-shrink-0',
                               isOverdue(t.due_date) ? 'text-destructive' : 'text-foreground-tertiary',
                             )}>
-                              {format(new Date(t.due_date), 'MMM d')}
+                              {format(parseISO(t.due_date), 'MMM d')}
                             </span>
                           )}
-                        </div>
+                        </button>
                       ))}
                       {m.tasks.length > 5 && (
                         <p className="text-xs text-foreground-muted px-2">

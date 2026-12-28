@@ -50,13 +50,14 @@ export default function AnalyticsDashboard({ workspaceId, projectId }: Props) {
 
   useEffect(() => {
     Promise.all([
-      api.get<ProjectStats>(`/workspaces/${workspaceId}/projects/${projectId}/stats`),
+      // The range picker was not sent before, so it always showed 30 days.
+      api.get<ProjectStats>(`/workspaces/${workspaceId}/projects/${projectId}/stats`, { params: { days: range } }),
       api.get<VelocityData>(`/workspaces/${workspaceId}/projects/${projectId}/velocity`),
     ])
       .then(([s, v]) => { setStats(s.data); setVelocity(v.data); setError(false); })
       .catch(() => setError(true))
       .finally(() => setLoading(false));
-  }, [workspaceId, projectId, refreshKey]);
+  }, [workspaceId, projectId, refreshKey, range]);
 
   if (loading) {
     return (
@@ -103,8 +104,20 @@ export default function AnalyticsDashboard({ workspaceId, projectId }: Props) {
     { label: 'Open tasks',      value: stats.open_tasks,       color: 'text-primary' },
     { label: 'Closed tasks',    value: stats.closed_tasks,     color: 'text-success' },
     { label: 'Overdue',         value: stats.overdue_tasks,    color: 'text-destructive' },
-    { label: 'Completion rate', value: `${stats.completion_rate}%`, color: 'text-foreground', sub: `${stats.tasks_completed_last_30_days} done last 30d` },
+    { label: 'Completion rate', value: `${stats.completion_rate}%`, color: 'text-foreground', sub: `${stats.tasks_completed_last_30_days} completed in the last ${stats.days ?? range} days` },
   ];
+
+  const fmtMin = (m: number) => {
+    const h = Math.floor(m / 60);
+    const r = m % 60;
+    return h ? (r ? `${h}h ${r}m` : `${h}h`) : `${r}m`;
+  };
+  const timeCards = [
+    { label: 'Planned time (all tasks)', value: fmtMin(stats.planned_minutes ?? 0), sub: `${fmtMin(stats.planned_minutes_done ?? 0)} of it on completed tasks` },
+    { label: 'Time logged', value: fmtMin(stats.logged_minutes ?? 0), sub: 'from task timers and manual logs' },
+    { label: 'Rescheduled (open)', value: String(stats.rescheduled_tasks ?? 0), sub: 'due date moved from the original plan' },
+  ];
+  const categories = stats.progress_by_label ?? [];
 
   const pieData = stats.tasks_by_status.map((s) => ({
     name:  s.status_name,
@@ -154,6 +167,51 @@ export default function AnalyticsDashboard({ workspaceId, projectId }: Props) {
           </Card>
         ))}
       </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {timeCards.map((c) => (
+          <Card key={c.label}>
+            <CardContent className="p-5">
+              <p className="text-2xl font-bold text-foreground">{c.value}</p>
+              <p className="text-xs text-foreground-tertiary mt-0.5">{c.label}</p>
+              <p className="text-xs text-foreground-muted mt-1">{c.sub}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {/* Progress by label (e.g. career category) */}
+      {categories.length > 0 && (
+        <Card>
+          <CardHeader className="pb-3 pt-5 px-5">
+            <CardTitle className="text-sm font-medium">Progress by label</CardTitle>
+          </CardHeader>
+          <CardContent className="px-5 pb-5">
+            <ul className="space-y-3">
+              {categories.map((c) => {
+                const pct = c.total ? Math.round((c.done / c.total) * 100) : 0;
+                return (
+                  <li key={c.id}>
+                    <div className="flex items-center justify-between text-xs mb-1 gap-2">
+                      <span className="flex items-center gap-1.5 min-w-0">
+                        <span aria-hidden className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: c.color }} />
+                        <span className="truncate text-foreground">{c.name}</span>
+                      </span>
+                      <span className="text-foreground-tertiary tabular-nums flex-shrink-0">
+                        {c.done}/{c.total} · {pct}%{c.planned_minutes ? ` · ${fmtMin(c.planned_minutes)}` : ''}
+                      </span>
+                    </div>
+                    <div className="h-1.5 bg-muted rounded-full overflow-hidden" role="progressbar"
+                      aria-label={`${c.name} progress`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+                      <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: c.color }} />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Charts */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">

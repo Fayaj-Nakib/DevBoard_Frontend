@@ -8,7 +8,7 @@ import {
 import { format } from 'date-fns';
 
 import api from '@/lib/api';
-import { cn, initials, isOverdue } from '@/lib/utils';
+import { cn, initials, isOverdue, parseDate } from '@/lib/utils';
 import type { ProjectStatus, Task } from '@/types';
 
 import { Checkbox } from '@/components/ui/checkbox';
@@ -295,7 +295,7 @@ export default function ListView({
                           'text-xs',
                           task.due_date && isOverdue(task.due_date) ? 'text-destructive font-medium' : 'text-foreground-tertiary',
                         )}>
-                          {task.due_date ? format(new Date(task.due_date), 'MMM d') : '—'}
+                          {task.due_date ? format(parseDate(task.due_date), 'MMM d') : '—'}
                         </span>
                       </td>
                       <td className="px-3 py-2 text-xs text-foreground-tertiary">

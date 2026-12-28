@@ -10,7 +10,7 @@ import { ChevronLeft, Zap, AlertCircle, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 import api from '@/lib/api';
-import { cn, initials } from '@/lib/utils';
+import { cn, initials, parseDate } from '@/lib/utils';
 import type { BurndownData, Task } from '@/types';
 
 import { Button } from '@/components/ui/button';
@@ -42,6 +42,8 @@ interface SprintDetail {
   open_tasks_count: number;
   tasks_count: number;
   velocity?: number;
+  planned_minutes?: number;
+  retrospective?: string | null;
 }
 
 interface MemberVelocity {
@@ -80,7 +82,8 @@ export default function SprintDetailPage() {
   const [sprint, setSprint] = useState<SprintDetail | null>(null);
   const [burndown, setBurndown] = useState<BurndownData | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
-  const [memberVelocity, setMemberVelocity] = useState<MemberVelocity[]>([]);
+  const [retro, setRetro] = useState('');
+  const [savingRetro, setSavingRetro] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [editName, setEditName] = useState('');
@@ -95,14 +98,17 @@ export default function SprintDetailPage() {
   useEffect(() => {
     Promise.all([
       api.get<SprintDetail>(`/workspaces/${workspaceId}/projects/${projectId}/sprints/${sprintId}`),
-      api.get<Task[]>(`/workspaces/${workspaceId}/projects/${projectId}/tasks`, {
+      api.get<Task[] | Record<string, Task[]>>(`/workspaces/${workspaceId}/projects/${projectId}/tasks`, {
         params: { sprint_id: sprintId },
       }),
     ])
       .then(([s, t]) => {
         setSprint(s.data);
         setEditName(s.data.name);
-        setTasks(t.data ?? []);
+        // The task index groups tasks by board column; flatten it.
+        const data = t.data as unknown;
+        setTasks(Array.isArray(data) ? data as Task[] : Object.values((data ?? {}) as Record<string, Task[]>).flat());
+        setRetro(s.data.retrospective ?? '');
         setError(false);
       })
       .catch(() => setError(true))
@@ -110,10 +116,6 @@ export default function SprintDetailPage() {
 
     api.get<BurndownData>(`/workspaces/${workspaceId}/projects/${projectId}/sprints/${sprintId}/burndown`)
       .then((r) => setBurndown(r.data))
-      .catch(() => {});
-
-    api.get<MemberVelocity[]>(`/workspaces/${workspaceId}/projects/${projectId}/sprints/${sprintId}/velocity`)
-      .then((r) => setMemberVelocity(r.data))
       .catch(() => {});
 
     api.get<{ id: string; name: string }[]>(`/workspaces/${workspaceId}/projects/${projectId}/sprints`)
@@ -148,6 +150,7 @@ export default function SprintDetailPage() {
     setCompleting(true);
     api.post(`/workspaces/${workspaceId}/projects/${projectId}/sprints/${sprintId}/complete`, {
       move_to: moveTarget === 'backlog' ? null : moveTarget,
+      retrospective: retro || null,
     }).then(() => {
       toast.success('Sprint completed');
       router.push(`/workspaces/${workspaceId}/projects/${projectId}`);
@@ -192,13 +195,35 @@ export default function SprintDetailPage() {
 
   const progressPct = sprint.total_points > 0
     ? Math.round((sprint.completed_points / sprint.total_points) * 100)
+    : sprint.tasks_count > 0
+    ? Math.round(((sprint.tasks_count - sprint.open_tasks_count) / sprint.tasks_count) * 100)
     : 0;
 
   const burndownChartData = burndown?.daily.map((d) => ({
-    date: format(new Date(d.date), 'MMM d'),
+    date: format(parseDate(d.date), 'MMM d'),
     Actual: d.remaining_points,
     Ideal: d.ideal_points,
   })) ?? [];
+
+  // Per-member completed work, from this sprint's tasks (there is no separate endpoint).
+  const memberVelocity: MemberVelocity[] = Object.values(
+    tasks.filter((t) => t.status === 'done').reduce<Record<string, MemberVelocity>>((acc, t) => {
+      for (const a of t.assignees ?? []) {
+        acc[a.id] ??= { id: a.id, name: a.name, completed_points: 0, tasks_count: 0 };
+        acc[a.id].completed_points += t.estimate ?? 0;
+        acc[a.id].tasks_count += 1;
+      }
+      return acc;
+    }, {}),
+  ).sort((x, y) => y.tasks_count - x.tasks_count);
+
+  const saveRetro = () => {
+    setSavingRetro(true);
+    api.patch(`/workspaces/${workspaceId}/projects/${projectId}/sprints/${sprintId}`, { retrospective: retro || null })
+      .then(() => toast.success('Weekly review saved'))
+      .catch(() => toast.error('Failed to save the review'))
+      .finally(() => setSavingRetro(false));
+  };
 
   const doneTasks = tasks.filter((t) => t.project_status?.is_done || t.status === 'done');
   const openTasks = tasks.filter((t) => !t.project_status?.is_done && t.status !== 'done');
@@ -231,9 +256,9 @@ export default function SprintDetailPage() {
             </Badge>
             {sprint.start_date && sprint.end_date && (
               <span className="text-sm text-foreground-tertiary">
-                {format(new Date(sprint.start_date), 'MMM d')}
+                {format(parseDate(sprint.start_date), 'MMM d')}
                 {' – '}
-                {format(new Date(sprint.end_date), 'MMM d, yyyy')}
+                {format(parseDate(sprint.end_date), 'MMM d, yyyy')}
               </span>
             )}
             {sprint.goal && (
@@ -241,7 +266,7 @@ export default function SprintDetailPage() {
             )}
           </div>
 
-          {sprint.total_points > 0 && (
+          {sprint.tasks_count > 0 && (
             <div className="flex items-center gap-3 mt-3">
               <Progress value={progressPct} className="w-48">
                 <ProgressTrack className="h-2">
@@ -249,7 +274,9 @@ export default function SprintDetailPage() {
                 </ProgressTrack>
               </Progress>
               <span className="text-sm text-foreground-secondary">
-                {sprint.completed_points} / {sprint.total_points} pts
+                {sprint.total_points > 0
+                  ? `${sprint.completed_points} / ${sprint.total_points} pts`
+                  : `${sprint.tasks_count - sprint.open_tasks_count} / ${sprint.tasks_count} tasks`}
               </span>
             </div>
           )}
@@ -376,6 +403,36 @@ export default function SprintDetailPage() {
             </Card>
           )}
 
+          {/* Weekly review */}
+          <Card>
+            <CardHeader className="pb-2 pt-4 px-4">
+              <CardTitle className="text-xs font-medium">
+                <label htmlFor="sprint-retro">Weekly review</label>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="px-4 pb-4 space-y-2">
+              <textarea
+                id="sprint-retro"
+                value={retro}
+                onChange={(e) => setRetro(e.target.value)}
+                rows={5}
+                maxLength={20000}
+                placeholder={'What went well?\nWhat slipped, and why?\nWhat changes next week?'}
+                className="w-full text-sm border border-input rounded-md px-2.5 py-2 bg-background text-foreground placeholder:text-foreground-tertiary focus:outline-none focus:ring-2 focus:ring-ring resize-y"
+              />
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs text-foreground-tertiary">
+                  {sprint.planned_minutes ? `${Math.round(sprint.planned_minutes / 60)}h planned this sprint` : ''}
+                </span>
+                <Button size="sm" variant="outline" onClick={saveRetro}
+                  disabled={savingRetro || retro === (sprint.retrospective ?? '')}>
+                  {savingRetro && <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" />}
+                  Save
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Stats */}
           <Card>
             <CardContent className="p-4 space-y-3">
@@ -391,12 +448,12 @@ export default function SprintDetailPage() {
                 <span className="text-foreground-tertiary">Open</span>
                 <span className="font-medium">{openTasks.length}</span>
               </div>
-              <div className="flex justify-between text-sm">
+              {sprint.total_points > 0 && <div className="flex justify-between text-sm">
                 <span className="text-foreground-tertiary">Story points</span>
                 <span className="font-medium">
                   {sprint.completed_points} / {sprint.total_points}
                 </span>
-              </div>
+              </div>}
               {sprint.velocity != null && (
                 <div className="flex justify-between text-sm">
                   <span className="text-foreground-tertiary">Velocity</span>
@@ -420,7 +477,7 @@ export default function SprintDetailPage() {
                     </Avatar>
                     <span className="flex-1 text-xs truncate">{m.name}</span>
                     <span className="text-xs text-foreground-tertiary flex-shrink-0">
-                      {m.completed_points} pts
+                      {m.completed_points ? `${m.completed_points} pts · ` : ''}{m.tasks_count} done
                     </span>
                   </div>
                 ))}

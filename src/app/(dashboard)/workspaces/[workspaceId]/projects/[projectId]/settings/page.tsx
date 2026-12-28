@@ -28,7 +28,7 @@ import { format } from 'date-fns';
 import { toast } from 'sonner';
 
 import api from '@/lib/api';
-import { cn } from '@/lib/utils';
+import { cn, parseDate } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
 import type {
   ProjectStatus, TaskTemplate, AutomationRule, AutomationTriggerType, AutomationActionType,
@@ -1535,9 +1535,9 @@ function SprintsSection({ workspaceId, projectId }: { workspaceId: string; proje
               <p className="text-sm font-medium">{s.name}</p>
               {(s.start_date || s.end_date) && (
                 <p className="text-xs text-foreground-muted">
-                  {s.start_date ? format(new Date(s.start_date), 'MMM d') : '?'}
+                  {s.start_date ? format(parseDate(s.start_date), 'MMM d') : '?'}
                   {' — '}
-                  {s.end_date ? format(new Date(s.end_date), 'MMM d, yyyy') : '?'}
+                  {s.end_date ? format(parseDate(s.end_date), 'MMM d, yyyy') : '?'}
                 </p>
               )}
             </div>
@@ -1592,7 +1592,7 @@ function MilestonesSection({ workspaceId, projectId }: { workspaceId: string; pr
               <p className="text-sm font-medium">{m.name}</p>
               {m.due_date && (
                 <p className="text-xs text-foreground-muted">
-                  Due {format(new Date(m.due_date), 'MMM d, yyyy')}
+                  Due {format(parseDate(m.due_date), 'MMM d, yyyy')}
                 </p>
               )}
             </div>
