@@ -24,20 +24,13 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { format } from 'date-fns';
 import {
-  Plus, MoreHorizontal, GripVertical,
+  Plus, GripVertical,
   Calendar, MessageSquare, Paperclip, GitBranch,
   AlertCircle, ArrowUp, ArrowRight, ArrowDown,
 } from 'lucide-react';
-import { cn, getPriorityColor, isOverdue, initials, avatarBg } from '@/lib/utils';
+import { cn, getPriorityColor, isOverdue, initials, avatarBg, parseDate } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import {
   ContextMenu,
   ContextMenuContent,
@@ -74,6 +67,8 @@ interface Props {
   selectedIds?: Set<string>;
   onSelectTask?: (taskId: string) => void;
   loading?: boolean;
+  /** Project viewers: no drag-and-drop, no create/move/delete controls. */
+  readOnly?: boolean;
 }
 
 /* ─── Constants ─────────────────────────────────────────────────────────────── */
@@ -255,6 +250,11 @@ function TaskCard({
       style={{ transform: CSS.Transform.toString(transform), transition }}
       {...(overlay ? {} : attributes)}
       {...(overlay ? {} : listeners)}
+      // The card is the keyboard drag handle (Space/Enter picks it up). It holds other
+      // controls, so expose it as a labelled group rather than a button.
+      role={overlay ? undefined : 'group'}
+      aria-roledescription={overlay ? undefined : 'draggable task'}
+      aria-label={overlay ? undefined : task.title}
       onClick={() => {
         if (onSelect && selected !== undefined) { onSelect(task.id); return; }
         onTaskClick(task);
@@ -340,9 +340,19 @@ function TaskCard({
         </div>
       )}
 
-      {/* Title */}
+      {/* Title: also the keyboard way to open the task (the card itself drags). */}
       <p className="text-sm font-medium leading-snug line-clamp-2 mb-2 pr-1 text-foreground">
-        {task.title}
+        {overlay ? task.title : (
+          <button
+            type="button"
+            className="text-left rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
+            onPointerDown={(e) => e.stopPropagation()}
+            onKeyDown={(e) => e.stopPropagation()}
+            onClick={(e) => { e.stopPropagation(); onTaskClick(task); }}
+          >
+            {task.title}
+          </button>
+        )}
       </p>
 
       {/* Subtask progress */}
@@ -369,7 +379,7 @@ function TaskCard({
         {due && (
           <span className={cn('flex items-center gap-1 text-[11px]', overdue && 'text-destructive')}>
             <Calendar className="w-3 h-3" />
-            {format(new Date(due), 'MMM d')}
+            {format(parseDate(due), 'MMM d')}
           </span>
         )}
         {task.children && task.children.length > 0 && (
@@ -539,6 +549,7 @@ export default function KanbanBoard({
   selectedIds,
   onSelectTask,
   loading = false,
+  readOnly = false,
 }: Props) {
   /* ── DnD state ──────────────────────────────────────────────────────────── */
   const [dragState, setDragState] = useState<Record<string, Task[]> | null>(null);
@@ -664,7 +675,7 @@ export default function KanbanBoard({
   /* ── Render ─────────────────────────────────────────────────────────────── */
   return (
     <DndContext
-      sensors={sensors}
+      sensors={readOnly ? [] : sensors}
       collisionDetection={closestCorners}
       onDragStart={handleDragStart}
       onDragOver={handleDragOver}
@@ -697,31 +708,19 @@ export default function KanbanBoard({
                     {colTasks.length}
                   </span>
                 </div>
-                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                {!readOnly && (
+                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                   <Button
                     variant="ghost"
                     size="icon"
                     className="h-6 w-6"
-                    onClick={() => { if (onQuickCreate) return; onAddTask?.(col.id); }}
+                    onClick={() => onAddTask?.(col.id)}
                     aria-label={`Add task to ${col.label}`}
                   >
                     <Plus className="w-3.5 h-3.5" />
                   </Button>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger
-                      className="h-6 w-6 flex items-center justify-center rounded-md text-foreground-muted hover:text-foreground hover:bg-accent outline-none"
-                      aria-label="Column options"
-                    >
-                      <MoreHorizontal className="w-3.5 h-3.5" />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem>Edit status</DropdownMenuItem>
-                      <DropdownMenuItem>Set WIP limit</DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem variant="destructive">Delete status</DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
                 </div>
+                )}
               </div>
 
               {/* Column body (droppable) */}
@@ -733,21 +732,22 @@ export default function KanbanBoard({
                       task={task}
                       columns={colDefs}
                       onTaskClick={onTaskClick}
-                      onMove={onMoveTask}
-                      onDelete={onDeleteTask}
+                      onMove={readOnly ? undefined : onMoveTask}
+                      onDelete={readOnly ? undefined : onDeleteTask}
                       selected={selectedIds?.has(task.id)}
                       onSelect={onSelectTask}
                     />
                   ))}
                   {colTasks.length === 0 && (
                     <div className="flex items-center justify-center h-20 border-2 border-dashed border-border rounded-lg">
-                      <p className="text-xs text-foreground-muted">Drop here</p>
+                      <p className="text-xs text-foreground-tertiary">{readOnly ? 'No tasks' : 'Drop here'}</p>
                     </div>
                   )}
                 </DroppableBody>
               </SortableContext>
 
               {/* Inline add */}
+              {!readOnly && (
               <div className="px-1 pb-2 flex-shrink-0">
                 <InlineAdd
                   statusId={col.id}
@@ -755,12 +755,13 @@ export default function KanbanBoard({
                   onQuickCreate={onQuickCreate}
                 />
               </div>
+              )}
             </div>
           );
         })}
 
         {/* Add status column */}
-        <AddStatusColumn onAdd={onAddStatus} />
+        {!readOnly && <AddStatusColumn onAdd={onAddStatus} />}
       </div>
 
       {/* Drag overlay */}

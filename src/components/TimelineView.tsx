@@ -55,7 +55,7 @@ export default function TimelineView({ workspaceId, projectId, onTaskClick }: Pr
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <p className="text-gray-400 text-sm">Loading timeline…</p>
+        <p className="text-foreground-tertiary text-sm">Loading timeline…</p>
       </div>
     );
   }
@@ -65,8 +65,8 @@ export default function TimelineView({ workspaceId, projectId, onTaskClick }: Pr
     return (
       <div className="flex flex-col items-center justify-center h-64 gap-2 text-center">
         <p className="text-2xl">📅</p>
-        <p className="text-gray-500 text-sm font-medium">No tasks with dates yet</p>
-        <p className="text-gray-400 text-xs">Add a start date or due date to tasks to see them here</p>
+        <p className="text-foreground-tertiary text-sm font-medium">No tasks with dates yet</p>
+        <p className="text-foreground-tertiary text-xs">Add a start date or due date to tasks to see them here</p>
       </div>
     );
   }
@@ -104,38 +104,38 @@ export default function TimelineView({ workspaceId, projectId, onTaskClick }: Pr
     <div>
       {/* Toolbar */}
       <div className="flex items-center gap-2 mb-4">
-        <span className="text-xs text-gray-500 font-medium mr-1">Zoom:</span>
+        <span className="text-xs text-foreground-tertiary font-medium mr-1">Zoom:</span>
         {(['week', 'month', 'quarter'] as Zoom[]).map((z) => (
           <button
             key={z}
             type="button"
             onClick={() => setZoom(z)}
             className={`text-xs px-3 py-1 rounded-lg border font-medium transition-colors capitalize ${
-              zoom === z ? 'bg-blue-600 text-white border-blue-600' : 'text-gray-600 border-gray-200 hover:bg-gray-50'
+              zoom === z ? 'bg-primary text-primary-foreground border-primary' : 'text-foreground-secondary border-border hover:bg-muted/50'
             }`}
           >
             {z}
           </button>
         ))}
-        <button type="button" onClick={fetchTimeline} className="ml-auto text-xs text-gray-400 hover:text-gray-600">↻ Refresh</button>
+        <button type="button" onClick={fetchTimeline} className="ml-auto text-xs text-foreground-tertiary hover:text-foreground-secondary">↻ Refresh</button>
       </div>
 
       {/* Gantt */}
-      <div className="border rounded-xl overflow-hidden bg-white">
+      <div className="border rounded-xl overflow-hidden bg-card">
         <div className="flex">
           {/* Left: task labels (sticky) */}
-          <div className="flex-shrink-0 border-r bg-white z-10" style={{ width: LABEL_W }}>
+          <div className="flex-shrink-0 border-r bg-card z-10" style={{ width: LABEL_W }}>
             <div className="h-10 border-b flex items-center px-3">
-              <span className="text-xs font-semibold text-gray-400 uppercase">Task</span>
+              <span className="text-xs font-semibold text-foreground-tertiary uppercase">Task</span>
             </div>
             {rows.map((row, i) => {
               if (row.isGroupHeader) {
                 return (
                   <div
                     key={`gh-${i}`}
-                    className="h-9 flex items-center px-3 bg-gray-50 border-b"
+                    className="h-9 flex items-center px-3 bg-muted/50 border-b"
                   >
-                    <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide truncate">
+                    <span className="text-xs font-semibold text-foreground-tertiary uppercase tracking-wide truncate">
                       {row.groupLabel}
                     </span>
                   </div>
@@ -144,10 +144,10 @@ export default function TimelineView({ workspaceId, projectId, onTaskClick }: Pr
               return (
                 <div
                   key={row.task.id}
-                  className="h-9 flex items-center px-3 hover:bg-gray-50 border-b cursor-pointer"
+                  className="h-9 flex items-center px-3 hover:bg-muted/50 border-b cursor-pointer"
                   onClick={() => onTaskClick(row.task.id)}
                 >
-                  <span className="text-xs text-gray-700 truncate">{row.task.title}</span>
+                  <span className="text-xs text-foreground-secondary truncate">{row.task.title}</span>
                 </div>
               );
             })}

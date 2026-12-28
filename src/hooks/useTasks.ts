@@ -8,11 +8,13 @@ function buildQueryString(filters: TaskFilters): string {
   filters.label_ids?.forEach((id) => p.append('label_ids[]', id));
   filters.assignee_ids?.forEach((id) => p.append('assignee_ids[]', id));
   if (filters.milestone_id) p.set('milestone_id', filters.milestone_id);
+  if (filters.sprint_id) p.set('sprint_id', filters.sprint_id);
   if (filters.due_date_from) p.set('due_date_from', filters.due_date_from);
   if (filters.due_date_to) p.set('due_date_to', filters.due_date_to);
   if (filters.status) p.set('status', filters.status);
   if (filters.has_subtasks) p.set('has_subtasks', '1');
   if (filters.is_overdue) p.set('is_overdue', '1');
+  if (filters.is_rescheduled) p.set('is_rescheduled', '1');
   if (filters.watcher_id) p.set('watcher_id', filters.watcher_id);
   if (filters.sort_by) p.set('sort_by', filters.sort_by);
   if (filters.sort_dir) p.set('sort_dir', filters.sort_dir);
@@ -27,17 +29,20 @@ export function useTasks(
   echo?: Echo<'pusher'> | null,
 ) {
   const [tasks, setTasks] = useState<Record<string, Task[]>>({});
+  const [error, setError] = useState(false);
   const [loading, setLoading] = useState(true);
   const channelRef = useRef<ReturnType<Echo<'pusher'>['private']> | null>(null);
 
   const labelIdsKey    = (filters.label_ids ?? []).join(',');
   const assigneeIdsKey = (filters.assignee_ids ?? []).join(',');
   const milestoneKey   = filters.milestone_id ?? '';
+  const sprintKey      = filters.sprint_id ?? '';
   const dueDateFromKey = filters.due_date_from ?? '';
   const dueDateToKey   = filters.due_date_to ?? '';
   const statusKey      = filters.status ?? '';
   const hasSubtasksKey = filters.has_subtasks ? '1' : '';
   const isOverdueKey   = filters.is_overdue ? '1' : '';
+  const isReschedKey   = filters.is_rescheduled ? '1' : '';
   const watcherKey     = filters.watcher_id ?? '';
   const sortByKey      = filters.sort_by ?? '';
   const sortDirKey     = filters.sort_dir ?? '';
@@ -45,7 +50,7 @@ export function useTasks(
   const queryStr = useMemo(
     () => buildQueryString(filters),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [labelIdsKey, assigneeIdsKey, milestoneKey, dueDateFromKey, dueDateToKey, statusKey, hasSubtasksKey, isOverdueKey, watcherKey, sortByKey, sortDirKey],
+    [labelIdsKey, assigneeIdsKey, milestoneKey, sprintKey, dueDateFromKey, dueDateToKey, statusKey, hasSubtasksKey, isOverdueKey, isReschedKey, watcherKey, sortByKey, sortDirKey],
   );
 
   const fetchTasks = useCallback(() => {
@@ -55,9 +60,10 @@ export function useTasks(
       )
       .then((r) => {
         const data = r.data;
+        setError(false);
         setTasks(data && typeof data === 'object' && !Array.isArray(data) ? data : {});
       })
-      .catch(() => setTasks({}))
+      .catch(() => { setTasks({}); setError(true); })
       .finally(() => setLoading(false));
   }, [workspaceId, projectId, queryStr]);
 
@@ -132,5 +138,5 @@ export function useTasks(
     fetchTasks();
   };
 
-  return { tasks, loading, reorder, refresh: fetchTasks };
+  return { tasks, loading, error, reorder, refresh: fetchTasks };
 }

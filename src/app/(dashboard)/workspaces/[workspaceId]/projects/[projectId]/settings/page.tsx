@@ -22,13 +22,13 @@ import { CSS } from '@dnd-kit/utilities';
 import {
   Settings, Users, Shield, Columns2, Tag, Sliders, Copy, Zap, Flag,
   Workflow, Webhook as WebhookIcon, Archive, Trash2, ChevronLeft, Plus, X,
-  GripVertical, MoreHorizontal, Loader2, ExternalLink,
+  GripVertical, MoreHorizontal, Loader2, ExternalLink, ArrowDownUp,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 
 import api from '@/lib/api';
-import { cn } from '@/lib/utils';
+import { cn, parseDate } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
 import type {
   ProjectStatus, TaskTemplate, AutomationRule, AutomationTriggerType, AutomationActionType,
@@ -36,6 +36,7 @@ import type {
   Webhook, WebhookEvent,
 } from '@/types';
 
+import ImportExportSection from '@/components/ImportExportSection';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label as FormLabel } from '@/components/ui/label';
@@ -87,7 +88,7 @@ interface LabelWithCount {
 type Section =
   | 'general' | 'members' | 'roles' | 'statuses' | 'labels'
   | 'custom-fields' | 'templates' | 'sprints' | 'milestones'
-  | 'automations' | 'webhooks';
+  | 'automations' | 'webhooks' | 'import-export';
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -150,18 +151,25 @@ interface NavItemProps {
 }
 
 function NavItem({ id, current, onSelect, icon: Icon, label, danger }: NavItemProps) {
-  const isActive = id === current;
+  // Danger-zone shortcuts jump into the General section; they are never the "current" item.
+  const isActive = !danger && id === current;
   return (
     <button
       type="button"
-      onClick={() => onSelect(id)}
+      onClick={() => {
+        onSelect(id);
+        if (danger) {
+          requestAnimationFrame(() => document.getElementById('danger-zone')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+        }
+      }}
+      aria-current={isActive ? 'page' : undefined}
       className={cn(
-        'flex items-center gap-2.5 px-3 py-2 rounded-md text-sm transition-all duration-150 w-full text-left',
+        'flex items-center gap-2.5 px-3 py-2 rounded-md text-sm transition-all duration-150 text-left whitespace-nowrap flex-shrink-0 md:w-full',
         isActive
           ? 'bg-sidebar-accent text-foreground font-medium border-l-2 border-primary rounded-l-none'
           : 'text-foreground-secondary hover:bg-accent/50 hover:text-foreground',
         !isActive && danger === 'warning' && 'text-warning hover:bg-warning-subtle',
-        !isActive && danger === 'destructive' && 'text-destructive hover:bg-destructive-subtle',
+        !isActive && danger === 'destructive' && 'text-destructive dark:text-red-400 hover:bg-destructive-subtle',
       )}
     >
       <Icon className="w-4 h-4 flex-shrink-0" />
@@ -172,8 +180,9 @@ function NavItem({ id, current, onSelect, icon: Icon, label, danger }: NavItemPr
 
 function NavGroup({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div>
-      <p className="text-[10px] font-semibold uppercase tracking-widest text-foreground-muted px-3 pt-4 pb-1">
+    // On small screens the groups flatten into one horizontally scrolling row.
+    <div className="contents md:block">
+      <p className="hidden md:block text-[10px] font-semibold uppercase tracking-widest text-foreground-tertiary px-3 pt-4 pb-1">
         {label}
       </p>
       {children}
@@ -195,13 +204,17 @@ export default function ProjectSettingsPage() {
   }, [workspaceId, projectId]);
 
   return (
-    <div className="flex h-[calc(100vh-52px)]">
-      {/* ── Settings Nav ── */}
-      <nav className="w-[220px] flex-shrink-0 h-full overflow-y-auto border-r border-border bg-background-secondary py-4 px-3">
+    <div className="flex flex-col md:flex-row md:h-[calc(100vh-52px)]">
+      {/* ── Settings Nav (sidebar on desktop, scrolling tab strip on mobile) ── */}
+      <nav
+        aria-label="Project settings"
+        className="flex items-center gap-1 overflow-x-auto border-b border-border bg-background-secondary px-3 py-2 md:block md:w-[220px] md:flex-shrink-0 md:h-full md:overflow-y-auto md:border-b-0 md:border-r md:py-4"
+      >
         <button
           type="button"
           onClick={() => router.push(`/workspaces/${workspaceId}/projects/${projectId}`)}
-          className="flex items-center gap-2 text-sm text-foreground-tertiary hover:text-foreground mb-5 px-2 transition-colors w-full"
+          aria-label={`Back to ${project?.name ?? 'project'}`}
+          className="flex items-center gap-2 text-sm text-foreground-tertiary hover:text-foreground px-2 py-2 transition-colors flex-shrink-0 whitespace-nowrap md:w-full md:mb-5 md:py-0"
         >
           <ChevronLeft className="w-4 h-4" />
           {project?.name ?? 'Project'}
@@ -228,6 +241,7 @@ export default function ProjectSettingsPage() {
         <NavGroup label="Integrations">
           <NavItem id="automations" current={section} onSelect={setSection} icon={Workflow} label="Automations" />
           <NavItem id="webhooks" current={section} onSelect={setSection} icon={WebhookIcon} label="Webhooks" />
+          <NavItem id="import-export" current={section} onSelect={setSection} icon={ArrowDownUp} label="Import / Export" />
         </NavGroup>
 
         <NavGroup label="Danger Zone">
@@ -237,8 +251,8 @@ export default function ProjectSettingsPage() {
       </nav>
 
       {/* ── Content ── */}
-      <div className="flex-1 overflow-y-auto">
-        <div className="max-w-2xl mx-auto px-8 py-8">
+      <div className="flex-1 min-w-0 md:overflow-y-auto">
+        <div className="max-w-2xl mx-auto px-4 py-6 md:px-8 md:py-8">
           {section === 'general' && project && (
             <GeneralSection
               workspaceId={workspaceId}
@@ -276,6 +290,9 @@ export default function ProjectSettingsPage() {
           )}
           {section === 'webhooks' && (
             <WebhooksSection workspaceId={workspaceId} projectId={projectId} />
+          )}
+          {section === 'import-export' && (
+            <ImportExportSection workspaceId={workspaceId} projectId={projectId} />
           )}
         </div>
       </div>
@@ -407,7 +424,7 @@ function GeneralSection({
       </Card>
 
       {/* Danger zone card */}
-      <Card className="border-destructive/40">
+      <Card id="danger-zone" className="border-destructive/40 scroll-mt-4">
         <CardHeader className="pb-3">
           <CardTitle className="text-base text-destructive">Danger zone</CardTitle>
         </CardHeader>
@@ -1530,9 +1547,9 @@ function SprintsSection({ workspaceId, projectId }: { workspaceId: string; proje
               <p className="text-sm font-medium">{s.name}</p>
               {(s.start_date || s.end_date) && (
                 <p className="text-xs text-foreground-muted">
-                  {s.start_date ? format(new Date(s.start_date), 'MMM d') : '?'}
+                  {s.start_date ? format(parseDate(s.start_date), 'MMM d') : '?'}
                   {' — '}
-                  {s.end_date ? format(new Date(s.end_date), 'MMM d, yyyy') : '?'}
+                  {s.end_date ? format(parseDate(s.end_date), 'MMM d, yyyy') : '?'}
                 </p>
               )}
             </div>
@@ -1587,7 +1604,7 @@ function MilestonesSection({ workspaceId, projectId }: { workspaceId: string; pr
               <p className="text-sm font-medium">{m.name}</p>
               {m.due_date && (
                 <p className="text-xs text-foreground-muted">
-                  Due {format(new Date(m.due_date), 'MMM d, yyyy')}
+                  Due {format(parseDate(m.due_date), 'MMM d, yyyy')}
                 </p>
               )}
             </div>

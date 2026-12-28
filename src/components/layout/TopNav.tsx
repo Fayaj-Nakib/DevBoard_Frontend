@@ -71,9 +71,9 @@ export function TopNav({ workspaceId, workspaceName, onSearchOpen, leftSlot, cla
         <DropdownMenu>
           <DropdownMenuTrigger
             className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent transition-colors outline-none"
-            aria-label="User menu"
+            aria-label={user?.name ? `${user.name} account menu` : 'Account menu'}
           >
-            <UserAvatar name={user?.name ?? '?'} id={user?.id} size="sm" />
+            <span aria-hidden="true"><UserAvatar name={user?.name ?? '?'} id={user?.id} size="sm" /></span>
             <span className="hidden md:block text-sm font-medium text-foreground max-w-[100px] truncate">
               {user?.name}
             </span>

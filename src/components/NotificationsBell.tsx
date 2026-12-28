@@ -34,23 +34,28 @@ function getActorName(n: Notification): string {
   );
 }
 
+// The API sends Mentioned / TaskAssigned / TaskUpdated / ImportCompleted; the *_notification
+// names are kept for older stored records.
+const isMention = (n: Notification) => n.type === 'Mentioned' || n.type === 'mention_notification';
+
 function getMessage(n: Notification): string {
   if (n.data.message) return n.data.message;
   const task = n.data.task_title ? `"${n.data.task_title}"` : 'a task';
-  if (n.type === 'mention_notification') return `mentioned you in ${task}`;
-  if (n.type === 'assignment_notification') return `assigned you to ${task}`;
+  if (isMention(n)) return `mentioned you in ${task}`;
+  if (n.type === 'TaskAssigned' || n.type === 'assignment_notification') return `assigned you to ${task}`;
   if (n.type === 'comment_notification') return `commented on ${task}`;
+  if (n.type === 'ImportCompleted') {
+    const name = n.data.project_name ?? 'a project';
+    return `import into ${name} finished${n.data.tasks_created !== undefined ? ` (${n.data.tasks_created} tasks created)` : ''}`;
+  }
   return `updated ${task}`;
 }
 
-function getTaskLink(n: Notification, workspaceId: string): string | null {
-  if (n.data.task_id) {
-    const project = n.data.project;
-    if (project) {
-      return `/workspaces/${workspaceId}/projects/${project}`;
-    }
-  }
-  return null;
+/** Link to the task (opens its detail) or project. Needs the ids the API now includes. */
+function getTaskLink(n: Notification): string | null {
+  const { workspace_id: ws, project_id: project, task_id: task } = n.data;
+  if (!ws || !project) return null;   // older notifications only carried the project name
+  return `/workspaces/${ws}/projects/${project}${task ? `?task=${encodeURIComponent(task)}` : ''}`;
 }
 
 interface NotifListProps {
@@ -73,7 +78,10 @@ function NotifList({ items, onNotifClick }: NotifListProps) {
       {items.map((n) => (
         <div
           key={n.id}
+          role="button"
+          tabIndex={0}
           onClick={() => onNotifClick(n)}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onNotifClick(n); } }}
           className={cn(
             'flex gap-3 px-5 py-3.5 cursor-pointer transition-all duration-150 hover:bg-accent/30',
             !n.read_at && 'bg-primary-subtle/10 border-l-2 border-primary',
@@ -153,13 +161,12 @@ export default function NotificationsBell() {
 
   const handleNotifClick = (n: Notification) => {
     if (!n.read_at) markRead(n.id);
-    const workspaceId = user?.id ?? '';
-    const link = getTaskLink(n, workspaceId);
+    const link = getTaskLink(n);
     if (link) { setOpen(false); router.push(link); }
   };
 
   const unread = notifications.filter((n) => !n.read_at);
-  const mentions = notifications.filter((n) => n.type === 'mention_notification');
+  const mentions = notifications.filter(isMention);
 
   return (
     <>
@@ -168,11 +175,11 @@ export default function NotificationsBell() {
         size="icon"
         className="h-8 w-8 relative"
         onClick={() => { setOpen(true); setRefreshKey((k) => k + 1); }}
-        aria-label="Notifications"
+        aria-label={unreadCount > 0 ? `Notifications, ${unreadCount > 9 ? '9+' : unreadCount} unread` : 'Notifications'}
       >
         <Bell className="w-4 h-4" />
         {unreadCount > 0 && (
-          <span className="absolute top-1 right-1 w-4 h-4 bg-primary text-primary-foreground text-[9px] font-bold rounded-full flex items-center justify-center">
+          <span aria-hidden="true" className="absolute top-1 right-1 w-4 h-4 bg-primary text-primary-foreground text-[9px] font-bold rounded-full flex items-center justify-center">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}

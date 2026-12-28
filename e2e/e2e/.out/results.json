@@ -1,0 +1,273 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "L:\\FAYAJ\\DevBoard\\DevBoard_Frontend\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "-c",
+      "e2e/playwright.config.ts",
+      "--project=desktop",
+      ".debug"
+    ],
+    "configFile": "L:\\FAYAJ\\DevBoard\\DevBoard_Frontend\\e2e\\playwright.config.ts",
+    "rootDir": "L:/FAYAJ/DevBoard/DevBoard_Frontend/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "L:/FAYAJ/DevBoard/DevBoard_Frontend/e2e/e2e/.out/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "desktop",
+        "name": "desktop",
+        "testDir": "L:/FAYAJ/DevBoard/DevBoard_Frontend/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "L:/FAYAJ/DevBoard/DevBoard_Frontend/e2e/e2e/.out/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "mobile",
+        "name": "mobile",
+        "testDir": "L:/FAYAJ/DevBoard/DevBoard_Frontend/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "/layout\\.spec\\.ts/"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "L:\\FAYAJ\\DevBoard\\DevBoard_Frontend\\e2e\\e2e\\.out\\test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "desktop",
+        "testDir": "L:\\FAYAJ\\DevBoard\\DevBoard_Frontend\\e2e",
+        "snapshotDir": "L:\\FAYAJ\\DevBoard\\DevBoard_Frontend\\e2e",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 60000,
+        "use": {
+          "baseURL": "http://127.0.0.1:3100",
+          "trace": "retain-on-failure",
+          "screenshot": "only-on-failure",
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/161.0.8219.4 Safari/537.36",
+          "viewport": {
+            "width": 1366,
+            "height": 900
+          },
+          "deviceScaleFactor": 1,
+          "isMobile": false,
+          "hasTouch": false,
+          "defaultBrowserType": "chromium",
+          "screen": {
+            "width": 1920,
+            "height": 1080
+          }
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "webServer": [],
+        "__projectId": "desktop"
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "e2e/.out/results.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.66.1",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": ".debug.spec.ts",
+      "file": ".debug.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "debug create",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10459,
+                  "errors": [],
+                  "stdout": [
+                    {
+                      "text": "REQ  \u001b[33m245\u001b[39m GET /auth/me\n"
+                    },
+                    {
+                      "text": "FAIL \u001b[33m312\u001b[39m http://127.0.0.1:8010/api/auth/me net::ERR_ABORTED\n"
+                    },
+                    {
+                      "text": "FAIL \u001b[33m312\u001b[39m http://127.0.0.1:3100/register?_rsc=17yrj net::ERR_ABORTED\n"
+                    },
+                    {
+                      "text": "REQ  \u001b[33m583\u001b[39m GET /notifications\n"
+                    },
+                    {
+                      "text": "REQ  \u001b[33m585\u001b[39m GET /workspaces/647b7abc-1a8d-424d-b526-67e1a1edb7b7/members\n"
+                    },
+                    {
+                      "text": "REQ  \u001b[33m586\u001b[39m GET /workspaces/647b7abc-1a8d-424d-b526-67e1a1edb7b7/labels\n"
+                    },
+                    {
+                      "text": "REQ  \u001b[33m586\u001b[39m GET /workspaces/647b7abc-1a8d-424d-b526-67e1a1edb7b7/projects/c1e81c52-0a12-4f07-bb59-0297d414536a\n"
+                    },
+                    {
+                      "text": "REQ  \u001b[33m586\u001b[39m GET /workspaces/647b7abc-1a8d-424d-b526-67e1a1edb7b7/projects/c1e81c52-0a12-4f07-bb59-0297d414536a/members\n"
+                    },
+                    {
+                      "text": "REQ  \u001b[33m587\u001b[39m GET /workspaces/647b7abc-1a8d-424d-b526-67e1a1edb7b7/projects/c1e81c52-0a12-4f07-bb59-0297d414536a/sprints\n"
+                    },
+                    {
+                      "text": "REQ  \u001b[33m587\u001b[39m GET /workspaces/647b7abc-1a8d-424d-b526-67e1a1edb7b7/projects/c1e81c52-0a12-4f07-bb59-0297d414536a/statuses\n"
+                    },
+                    {
+                      "text": "REQ  \u001b[33m588\u001b[39m GET /workspaces/647b7abc-1a8d-424d-b526-67e1a1edb7b7/projects/c1e81c52-0a12-4f07-bb59-0297d414536a/tasks\n"
+                    },
+                    {
+                      "text": "REQ  \u001b[33m588\u001b[39m GET /workspaces/647b7abc-1a8d-424d-b526-67e1a1edb7b7\n"
+                    },
+                    {
+                      "text": "REQ  \u001b[33m588\u001b[39m GET /auth/me\n"
+                    },
+                    {
+                      "text": "REQ  \u001b[33m716\u001b[39m GET /workspaces/647b7abc-1a8d-424d-b526-67e1a1edb7b7/members\n"
+                    },
+                    {
+                      "text": "REQ  \u001b[33m717\u001b[39m GET /workspaces/647b7abc-1a8d-424d-b526-67e1a1edb7b7/labels\n"
+                    },
+                    {
+                      "text": "REQ  \u001b[33m717\u001b[39m GET /workspaces/647b7abc-1a8d-424d-b526-67e1a1edb7b7/projects/c1e81c52-0a12-4f07-bb59-0297d414536a/milestones\n"
+                    },
+                    {
+                      "text": "REQ  \u001b[33m717\u001b[39m GET /workspaces/647b7abc-1a8d-424d-b526-67e1a1edb7b7/projects/c1e81c52-0a12-4f07-bb59-0297d414536a/sprints\n"
+                    },
+                    {
+                      "text": "REQ  \u001b[33m717\u001b[39m GET /workspaces/647b7abc-1a8d-424d-b526-67e1a1edb7b7/projects/c1e81c52-0a12-4f07-bb59-0297d414536a/templates\n"
+                    },
+                    {
+                      "text": "CLICK \u001b[33m848\u001b[39m\n"
+                    },
+                    {
+                      "text": "REQ  \u001b[33m933\u001b[39m POST /workspaces/647b7abc-1a8d-424d-b526-67e1a1edb7b7/projects/c1e81c52-0a12-4f07-bb59-0297d414536a/tasks\n"
+                    },
+                    {
+                      "text": "DONE \u001b[33m5220\u001b[39m GET /notifications\n"
+                    },
+                    {
+                      "text": "DONE \u001b[33m5706\u001b[39m GET /workspaces/647b7abc-1a8d-424d-b526-67e1a1edb7b7/members\n"
+                    },
+                    {
+                      "text": "DONE \u001b[33m6317\u001b[39m GET /workspaces/647b7abc-1a8d-424d-b526-67e1a1edb7b7/labels\n"
+                    },
+                    {
+                      "text": "DONE \u001b[33m6717\u001b[39m GET /workspaces/647b7abc-1a8d-424d-b526-67e1a1edb7b7/projects/c1e81c52-0a12-4f07-bb59-0297d414536a\n"
+                    },
+                    {
+                      "text": "DONE \u001b[33m7029\u001b[39m GET /workspaces/647b7abc-1a8d-424d-b526-67e1a1edb7b7/projects/c1e81c52-0a12-4f07-bb59-0297d414536a/members\n"
+                    },
+                    {
+                      "text": "DONE \u001b[33m7437\u001b[39m GET /workspaces/647b7abc-1a8d-424d-b526-67e1a1edb7b7/projects/c1e81c52-0a12-4f07-bb59-0297d414536a/sprints\n"
+                    },
+                    {
+                      "text": "DONE \u001b[33m7808\u001b[39m GET /workspaces/647b7abc-1a8d-424d-b526-67e1a1edb7b7/projects/c1e81c52-0a12-4f07-bb59-0297d414536a/statuses\n"
+                    },
+                    {
+                      "text": "DONE \u001b[33m8148\u001b[39m GET /workspaces/647b7abc-1a8d-424d-b526-67e1a1edb7b7/projects/c1e81c52-0a12-4f07-bb59-0297d414536a/tasks\n"
+                    },
+                    {
+                      "text": "DONE \u001b[33m8440\u001b[39m GET /workspaces/647b7abc-1a8d-424d-b526-67e1a1edb7b7\n"
+                    },
+                    {
+                      "text": "DONE \u001b[33m8728\u001b[39m GET /auth/me\n"
+                    },
+                    {
+                      "text": "DONE \u001b[33m9038\u001b[39m GET /workspaces/647b7abc-1a8d-424d-b526-67e1a1edb7b7/projects/c1e81c52-0a12-4f07-bb59-0297d414536a/milestones\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-28T16:23:19.849Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "14002daa12fb4b3860ba-b5c649980e1d4256b680",
+          "file": ".debug.spec.ts",
+          "line": 3,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-28T16:23:18.945Z",
+    "duration": 11647.159,
+    "expected": 1,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

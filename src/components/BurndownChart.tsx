@@ -38,21 +38,21 @@ export default function BurndownChart({ workspaceId, projectId, sprintId }: Prop
   if (loading) {
     return (
       <div className="flex items-center justify-center h-40">
-        <p className="text-xs text-gray-400">Loading burndown…</p>
+        <p className="text-xs text-foreground-tertiary">Loading burndown…</p>
       </div>
     );
   }
   if (error || !data) {
     return (
       <div className="flex items-center justify-center h-40">
-        <p className="text-xs text-red-400">{error ?? 'No data'}</p>
+        <p className="text-xs text-destructive">{error ?? 'No data'}</p>
       </div>
     );
   }
   if (data.daily.length === 0) {
     return (
       <div className="flex items-center justify-center h-40">
-        <p className="text-xs text-gray-400">No burndown data yet — sprint hasn&apos;t started or has no estimates.</p>
+        <p className="text-xs text-foreground-tertiary">No burndown data yet — sprint hasn&apos;t started or has no estimates.</p>
       </div>
     );
   }
@@ -66,11 +66,13 @@ export default function BurndownChart({ workspaceId, projectId, sprintId }: Prop
   return (
     <div>
       <div className="flex items-center justify-between mb-2">
-        <p className="text-xs font-semibold text-gray-600">
+        <p className="text-xs font-semibold text-foreground-secondary">
           Burndown — {data.sprint.name}
         </p>
-        <p className="text-xs text-gray-400">
-          {data.sprint.total_points} total pts
+        <p className="text-xs text-foreground-tertiary">
+          {data.sprint.unit === 'tasks'
+            ? `${data.sprint.total_points} tasks (no story points — burning task count)`
+            : `${data.sprint.total_points} total pts`}
         </p>
       </div>
       <ResponsiveContainer width="100%" height={180}>

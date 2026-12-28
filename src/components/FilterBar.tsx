@@ -57,7 +57,7 @@ function Dropdown({ trigger, children }: { trigger: React.ReactNode; children: R
     <div ref={ref} className="relative">
       <div onClick={() => setOpen((o) => !o)}>{trigger}</div>
       {open && (
-        <div className="absolute top-full left-0 mt-1 bg-white border border-[#DFE1E6] rounded-lg shadow-lg z-30 min-w-48">
+        <div className="absolute top-full left-0 mt-1 bg-card border border-border rounded-lg shadow-lg z-30 min-w-48">
           {children}
         </div>
       )}
@@ -82,6 +82,11 @@ export default function FilterBar({ workspaceId, projectId, filters, onChange }:
     (patch: Partial<TaskFilters>) => onChange({ ...filters, ...patch }),
     [filters, onChange],
   );
+
+  // Local calendar date (not UTC), so "Today" matches the user's day.
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const isToday = filters.due_date_from === today && filters.due_date_to === today;
 
   const toggleArrayItem = (key: 'label_ids' | 'assignee_ids', value: string) => {
     const current = filters[key] ?? [];
@@ -113,12 +118,13 @@ export default function FilterBar({ workspaceId, projectId, filters, onChange }:
     chips.push({ label: `Due: ${from}${from && to ? ' → ' : ''}${to}`, onRemove: () => set({ due_date_from: undefined, due_date_to: undefined }) });
   }
   if (filters.is_overdue) chips.push({ label: 'Overdue', onRemove: () => set({ is_overdue: undefined }) });
+  if (filters.is_rescheduled) chips.push({ label: 'Rescheduled', onRemove: () => set({ is_rescheduled: undefined }) });
   if (filters.has_subtasks) chips.push({ label: 'Has sub-tasks', onRemove: () => set({ has_subtasks: undefined }) });
 
   const hasFilters = chips.length > 0;
 
-  const btnBase = 'inline-flex items-center gap-1.5 text-xs font-medium text-[#626F86] border border-[#DFE1E6] bg-white rounded px-2.5 py-1.5 hover:bg-[#F4F5F7] hover:border-[#B3BAC5] transition-colors';
-  const btnActive = 'inline-flex items-center gap-1.5 text-xs font-medium text-[#0052CC] border border-[#0052CC] bg-[#DEEBFF] rounded px-2.5 py-1.5 hover:bg-[#B3D4FF] transition-colors';
+  const btnBase = 'inline-flex items-center gap-1.5 text-xs font-medium text-foreground-secondary border border-border bg-card rounded px-2.5 py-1.5 hover:bg-muted hover:border-border-strong transition-colors';
+  const btnActive = 'inline-flex items-center gap-1.5 text-xs font-medium text-primary border border-primary bg-primary-subtle rounded px-2.5 py-1.5 hover:bg-primary-subtle/70 transition-colors';
 
   return (
     <div className="space-y-2.5 mb-5">
@@ -134,7 +140,7 @@ export default function FilterBar({ workspaceId, projectId, filters, onChange }:
               </svg>
               Assignee
               {(filters.assignee_ids?.length ?? 0) > 0 && (
-                <span className="bg-[#0052CC] text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold">
+                <span className="bg-primary text-primary-foreground text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold">
                   {filters.assignee_ids!.length}
                 </span>
               )}
@@ -143,7 +149,7 @@ export default function FilterBar({ workspaceId, projectId, filters, onChange }:
           }
         >
           <div className="p-1.5 max-h-56 overflow-y-auto">
-            {members.length === 0 && <p className="text-xs text-[#626F86] px-2.5 py-2">No members found</p>}
+            {members.length === 0 && <p className="text-xs text-foreground-secondary px-2.5 py-2">No members found</p>}
             {members.map((m) => {
               const active = (filters.assignee_ids ?? []).includes(m.id);
               return (
@@ -151,12 +157,12 @@ export default function FilterBar({ workspaceId, projectId, filters, onChange }:
                   key={m.id}
                   type="button"
                   onClick={() => toggleArrayItem('assignee_ids', m.id)}
-                  className={`flex items-center gap-2.5 w-full px-2.5 py-2 rounded text-sm text-left transition-colors ${active ? 'bg-[#DEEBFF] text-[#0052CC]' : 'text-[#172B4D] hover:bg-[#F4F5F7]'}`}
+                  className={`flex items-center gap-2.5 w-full px-2.5 py-2 rounded text-sm text-left transition-colors ${active ? 'bg-primary-subtle text-primary-subtle-foreground' : 'text-foreground hover:bg-muted'}`}
                 >
-                  <div className={`w-4 h-4 rounded border-2 flex items-center justify-center flex-shrink-0 transition-colors ${active ? 'bg-[#0052CC] border-[#0052CC] text-white' : 'border-[#B3BAC5]'}`}>
+                  <div className={`w-4 h-4 rounded border-2 flex items-center justify-center flex-shrink-0 transition-colors ${active ? 'bg-primary border-primary text-primary-foreground' : 'border-border-strong'}`}>
                     {active && <CheckIcon />}
                   </div>
-                  <div className="w-5 h-5 rounded-full bg-[#0052CC] text-white text-[9px] flex items-center justify-center font-bold flex-shrink-0">
+                  <div className="w-5 h-5 rounded-full bg-primary text-primary-foreground text-[9px] flex items-center justify-center font-bold flex-shrink-0">
                     {m.name[0].toUpperCase()}
                   </div>
                   <span className="font-medium">{m.name}</span>
@@ -176,7 +182,7 @@ export default function FilterBar({ workspaceId, projectId, filters, onChange }:
               </svg>
               Label
               {(filters.label_ids?.length ?? 0) > 0 && (
-                <span className="bg-[#0052CC] text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold">
+                <span className="bg-primary text-primary-foreground text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold">
                   {filters.label_ids!.length}
                 </span>
               )}
@@ -185,7 +191,7 @@ export default function FilterBar({ workspaceId, projectId, filters, onChange }:
           }
         >
           <div className="p-1.5 max-h-56 overflow-y-auto">
-            {labels.length === 0 && <p className="text-xs text-[#626F86] px-2.5 py-2">No labels yet</p>}
+            {labels.length === 0 && <p className="text-xs text-foreground-secondary px-2.5 py-2">No labels yet</p>}
             {labels.map((l) => {
               const active = (filters.label_ids ?? []).includes(l.id);
               return (
@@ -193,15 +199,15 @@ export default function FilterBar({ workspaceId, projectId, filters, onChange }:
                   key={l.id}
                   type="button"
                   onClick={() => toggleArrayItem('label_ids', l.id)}
-                  className={`flex items-center gap-2.5 w-full px-2.5 py-2 rounded text-sm text-left transition-colors ${active ? 'bg-[#DEEBFF]' : 'hover:bg-[#F4F5F7]'}`}
+                  className={`flex items-center gap-2.5 w-full px-2.5 py-2 rounded text-sm text-left transition-colors ${active ? 'bg-primary-subtle' : 'hover:bg-muted'}`}
                 >
-                  <div className={`w-4 h-4 rounded border-2 flex items-center justify-center flex-shrink-0 ${active ? 'bg-[#0052CC] border-[#0052CC] text-white' : 'border-[#B3BAC5]'}`}>
+                  <div className={`w-4 h-4 rounded border-2 flex items-center justify-center flex-shrink-0 ${active ? 'bg-primary border-primary text-primary-foreground' : 'border-border-strong'}`}>
                     {active && <CheckIcon />}
                   </div>
                   <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" className="flex-shrink-0">
                     <circle cx="5" cy="5" r="5" fill={l.color} />
                   </svg>
-                  <span className={`font-medium ${active ? 'text-[#0052CC]' : 'text-[#172B4D]'}`}>{l.name}</span>
+                  <span className={`font-medium ${active ? 'text-primary' : 'text-foreground'}`}>{l.name}</span>
                 </button>
               );
             })}
@@ -230,10 +236,10 @@ export default function FilterBar({ workspaceId, projectId, filters, onChange }:
                   key={value}
                   type="button"
                   onClick={() => set({ status: active ? undefined : value })}
-                  className={`flex items-center gap-2.5 w-full px-2.5 py-2 rounded text-sm text-left transition-colors ${active ? 'bg-[#DEEBFF] text-[#0052CC] font-semibold' : 'text-[#172B4D] hover:bg-[#F4F5F7]'}`}
+                  className={`flex items-center gap-2.5 w-full px-2.5 py-2 rounded text-sm text-left transition-colors ${active ? 'bg-primary-subtle text-primary-subtle-foreground font-semibold' : 'text-foreground hover:bg-muted'}`}
                 >
                   {active ? (
-                    <span className="w-4 h-4 flex items-center justify-center text-[#0052CC]"><CheckIcon /></span>
+                    <span className="w-4 h-4 flex items-center justify-center text-primary"><CheckIcon /></span>
                   ) : (
                     <span className="w-4 h-4 flex-shrink-0" />
                   )}
@@ -265,10 +271,10 @@ export default function FilterBar({ workspaceId, projectId, filters, onChange }:
                     key={m.id}
                     type="button"
                     onClick={() => set({ milestone_id: active ? undefined : m.id })}
-                    className={`flex items-center gap-2.5 w-full px-2.5 py-2 rounded text-sm text-left transition-colors ${active ? 'bg-[#DEEBFF] text-[#0052CC] font-semibold' : 'text-[#172B4D] hover:bg-[#F4F5F7]'}`}
+                    className={`flex items-center gap-2.5 w-full px-2.5 py-2 rounded text-sm text-left transition-colors ${active ? 'bg-primary-subtle text-primary-subtle-foreground font-semibold' : 'text-foreground hover:bg-muted'}`}
                   >
                     {active ? (
-                      <span className="w-4 h-4 flex items-center justify-center text-[#0052CC]"><CheckIcon /></span>
+                      <span className="w-4 h-4 flex items-center justify-center text-primary"><CheckIcon /></span>
                     ) : (
                       <span className="w-4 h-4 flex-shrink-0" />
                     )}
@@ -297,23 +303,23 @@ export default function FilterBar({ workspaceId, projectId, filters, onChange }:
         >
           <div className="p-3 space-y-2.5 w-56">
             <div>
-              <p className="text-[11px] font-semibold text-[#626F86] uppercase tracking-wide mb-1.5">From</p>
+              <p className="text-[11px] font-semibold text-foreground-secondary uppercase tracking-wide mb-1.5">From</p>
               <input
                 type="date"
                 title="Due date from"
                 value={filters.due_date_from ?? ''}
                 onChange={(e) => set({ due_date_from: e.target.value || undefined })}
-                className="w-full border border-[#DFE1E6] rounded px-2.5 py-1.5 text-sm text-[#172B4D] outline-none focus:ring-2 focus:ring-[#0052CC] focus:border-[#0052CC]"
+                className="w-full border border-border rounded px-2.5 py-1.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring focus:border-primary"
               />
             </div>
             <div>
-              <p className="text-[11px] font-semibold text-[#626F86] uppercase tracking-wide mb-1.5">To</p>
+              <p className="text-[11px] font-semibold text-foreground-secondary uppercase tracking-wide mb-1.5">To</p>
               <input
                 type="date"
                 title="Due date to"
                 value={filters.due_date_to ?? ''}
                 onChange={(e) => set({ due_date_to: e.target.value || undefined })}
-                className="w-full border border-[#DFE1E6] rounded px-2.5 py-1.5 text-sm text-[#172B4D] outline-none focus:ring-2 focus:ring-[#0052CC] focus:border-[#0052CC]"
+                className="w-full border border-border rounded px-2.5 py-1.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring focus:border-primary"
               />
             </div>
           </div>
@@ -322,8 +328,19 @@ export default function FilterBar({ workspaceId, projectId, filters, onChange }:
         {/* Quick toggles */}
         <button
           type="button"
+          aria-pressed={isToday}
+          onClick={() => set(isToday
+            ? { due_date_from: undefined, due_date_to: undefined }
+            : { due_date_from: today, due_date_to: today })}
+          className={`${isToday ? btnActive : btnBase} inline-flex items-center gap-1.5 text-xs font-medium border rounded px-2.5 py-1.5 transition-colors`}
+        >
+          Today
+        </button>
+        <button
+          type="button"
+          aria-pressed={!!filters.is_overdue}
           onClick={() => set({ is_overdue: filters.is_overdue ? undefined : true })}
-          className={`${filters.is_overdue ? 'text-red-600 border-red-300 bg-red-50 hover:bg-red-100' : `${btnBase}`} inline-flex items-center gap-1.5 text-xs font-medium border rounded px-2.5 py-1.5 transition-colors`}
+          className={`${filters.is_overdue ? 'text-destructive border-destructive/40 bg-destructive-subtle hover:bg-destructive-subtle' : `${btnBase}`} inline-flex items-center gap-1.5 text-xs font-medium border rounded px-2.5 py-1.5 transition-colors`}
         >
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
@@ -331,6 +348,15 @@ export default function FilterBar({ workspaceId, projectId, filters, onChange }:
             <line x1="12" x2="12.01" y1="17" y2="17"/>
           </svg>
           Overdue
+        </button>
+        <button
+          type="button"
+          aria-pressed={!!filters.is_rescheduled}
+          title="Open tasks whose due date moved from the original plan"
+          onClick={() => set({ is_rescheduled: filters.is_rescheduled ? undefined : true })}
+          className={`${filters.is_rescheduled ? btnActive : btnBase} inline-flex items-center gap-1.5 text-xs font-medium border rounded px-2.5 py-1.5 transition-colors`}
+        >
+          Rescheduled
         </button>
 
         <button
@@ -354,7 +380,7 @@ export default function FilterBar({ workspaceId, projectId, filters, onChange }:
                 </svg>
                 Sort{filters.sort_by ? `: ${SORT_LABELS[filters.sort_by]}` : ''}
                 {filters.sort_by && (
-                  <span className="text-[#0052CC]">{filters.sort_dir === 'desc' ? ' ↓' : ' ↑'}</span>
+                  <span className="text-primary">{filters.sort_dir === 'desc' ? ' ↓' : ' ↑'}</span>
                 )}
                 <ChevronDown />
               </button>
@@ -364,7 +390,7 @@ export default function FilterBar({ workspaceId, projectId, filters, onChange }:
               <button
                 type="button"
                 onClick={() => set({ sort_by: undefined, sort_dir: undefined })}
-                className={`flex items-center gap-2.5 w-full px-2.5 py-2 rounded text-sm text-left transition-colors ${!filters.sort_by ? 'bg-[#DEEBFF] text-[#0052CC] font-semibold' : 'text-[#172B4D] hover:bg-[#F4F5F7]'}`}
+                className={`flex items-center gap-2.5 w-full px-2.5 py-2 rounded text-sm text-left transition-colors ${!filters.sort_by ? 'bg-primary-subtle text-primary-subtle-foreground font-semibold' : 'text-foreground hover:bg-muted'}`}
               >
                 Default order
               </button>
@@ -375,10 +401,10 @@ export default function FilterBar({ workspaceId, projectId, filters, onChange }:
                     key={value}
                     type="button"
                     onClick={() => set({ sort_by: value, sort_dir: active && filters.sort_dir === 'asc' ? 'desc' : 'asc' })}
-                    className={`flex items-center justify-between w-full px-2.5 py-2 rounded text-sm text-left transition-colors ${active ? 'bg-[#DEEBFF] text-[#0052CC] font-semibold' : 'text-[#172B4D] hover:bg-[#F4F5F7]'}`}
+                    className={`flex items-center justify-between w-full px-2.5 py-2 rounded text-sm text-left transition-colors ${active ? 'bg-primary-subtle text-primary-subtle-foreground font-semibold' : 'text-foreground hover:bg-muted'}`}
                   >
                     {label}
-                    {active && <span className="text-[#0052CC]">{filters.sort_dir === 'desc' ? '↓' : '↑'}</span>}
+                    {active && <span className="text-primary">{filters.sort_dir === 'desc' ? '↓' : '↑'}</span>}
                   </button>
                 );
               })}
@@ -390,7 +416,7 @@ export default function FilterBar({ workspaceId, projectId, filters, onChange }:
           <button
             type="button"
             onClick={clearAll}
-            className="text-xs font-medium text-[#DE350B] hover:text-[#BF2600] transition-colors"
+            className="text-xs font-medium text-destructive hover:underline transition-colors"
           >
             Clear all
           </button>
@@ -403,13 +429,13 @@ export default function FilterBar({ workspaceId, projectId, filters, onChange }:
           {chips.map((chip, i) => (
             <span
               key={i}
-              className="inline-flex items-center gap-1 text-xs bg-[#DEEBFF] text-[#0052CC] border border-[#B3D4FF] rounded-full px-2.5 py-1 font-medium"
+              className="inline-flex items-center gap-1 text-xs bg-primary-subtle text-primary-subtle-foreground border border-primary/30 rounded-full px-2.5 py-1 font-medium"
             >
               {chip.label}
               <button
                 type="button"
                 onClick={chip.onRemove}
-                className="hover:text-[#0747A6] leading-none ml-0.5 text-[#4C9AFF]"
+                className="hover:text-foreground leading-none ml-0.5 text-primary/70"
                 aria-label={`Remove filter: ${chip.label}`}
               >
                 ×

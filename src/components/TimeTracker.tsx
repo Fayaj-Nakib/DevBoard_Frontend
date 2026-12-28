@@ -114,14 +114,14 @@ export default function TimeTracker({ taskId, currentUserId }: Props) {
     fetchLogs();
   };
 
-  if (!summary) return <div className="text-xs text-gray-400 py-2">Loading time logs…</div>;
+  if (!summary) return <div className="text-xs text-foreground-tertiary py-2">Loading time logs…</div>;
 
   return (
     <div className="space-y-4">
       {/* Total + timer controls */}
       <div className="flex items-center justify-between">
         <div>
-          <span className="text-sm font-semibold text-gray-700">
+          <span className="text-sm font-semibold text-foreground-secondary">
             {fmtMinutes(summary.total_logged_minutes)} logged
           </span>
         </div>
@@ -131,9 +131,9 @@ export default function TimeTracker({ taskId, currentUserId }: Props) {
               type="button"
               onClick={stopTimer}
               disabled={saving}
-              className="flex items-center gap-1.5 text-xs bg-red-50 text-red-600 border border-red-200 rounded-lg px-3 py-1.5 hover:bg-red-100 font-medium"
+              className="flex items-center gap-1.5 text-xs bg-destructive-subtle text-destructive border border-destructive/40 rounded-lg px-3 py-1.5 hover:bg-destructive-subtle font-medium"
             >
-              <span className="inline-block w-2 h-2 rounded-full bg-red-500 animate-pulse" />
+              <span className="inline-block w-2 h-2 rounded-full bg-destructive animate-pulse" />
               {elapsed} · Stop
             </button>
           ) : (
@@ -141,7 +141,7 @@ export default function TimeTracker({ taskId, currentUserId }: Props) {
               type="button"
               onClick={startTimer}
               disabled={saving}
-              className="text-xs bg-blue-50 text-blue-600 border border-blue-200 rounded-lg px-3 py-1.5 hover:bg-blue-100 font-medium"
+              className="text-xs bg-primary-subtle text-primary border border-primary/40 rounded-lg px-3 py-1.5 hover:bg-primary-subtle font-medium"
             >
               ▶ Start timer
             </button>
@@ -149,7 +149,7 @@ export default function TimeTracker({ taskId, currentUserId }: Props) {
           <button
             type="button"
             onClick={() => setShowManual((v) => !v)}
-            className="text-xs text-gray-500 border rounded-lg px-3 py-1.5 hover:bg-gray-50"
+            className="text-xs text-foreground-tertiary border rounded-lg px-3 py-1.5 hover:bg-muted/50"
           >
             + Manual
           </button>
@@ -158,11 +158,11 @@ export default function TimeTracker({ taskId, currentUserId }: Props) {
 
       {/* Manual entry form */}
       {showManual && (
-        <div className="bg-gray-50 rounded-xl p-3 space-y-2 border">
-          <p className="text-xs font-semibold text-gray-600">Add manual entry</p>
+        <div className="bg-muted/50 rounded-xl p-3 space-y-2 border">
+          <p className="text-xs font-semibold text-foreground-secondary">Add manual entry</p>
           <div className="grid grid-cols-3 gap-2">
             <div>
-              <label htmlFor="manual-hours" className="text-xs text-gray-400 block mb-0.5">Hours</label>
+              <label htmlFor="manual-hours" className="text-xs text-foreground-tertiary block mb-0.5">Hours</label>
               <input
                 id="manual-hours"
                 type="number"
@@ -170,11 +170,11 @@ export default function TimeTracker({ taskId, currentUserId }: Props) {
                 value={manualForm.hours}
                 onChange={(e) => setManualForm({ ...manualForm, hours: e.target.value })}
                 placeholder="0"
-                className="w-full border rounded-lg px-2 py-1.5 text-sm outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full border rounded-lg px-2 py-1.5 text-sm outline-none focus:ring-2 focus:ring-ring"
               />
             </div>
             <div>
-              <label htmlFor="manual-minutes" className="text-xs text-gray-400 block mb-0.5">Minutes</label>
+              <label htmlFor="manual-minutes" className="text-xs text-foreground-tertiary block mb-0.5">Minutes</label>
               <input
                 id="manual-minutes"
                 type="number"
@@ -183,17 +183,17 @@ export default function TimeTracker({ taskId, currentUserId }: Props) {
                 value={manualForm.minutes}
                 onChange={(e) => setManualForm({ ...manualForm, minutes: e.target.value })}
                 placeholder="0"
-                className="w-full border rounded-lg px-2 py-1.5 text-sm outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full border rounded-lg px-2 py-1.5 text-sm outline-none focus:ring-2 focus:ring-ring"
               />
             </div>
             <div>
-              <label htmlFor="manual-date" className="text-xs text-gray-400 block mb-0.5">Date</label>
+              <label htmlFor="manual-date" className="text-xs text-foreground-tertiary block mb-0.5">Date</label>
               <input
                 id="manual-date"
                 type="date"
                 value={manualForm.date}
                 onChange={(e) => setManualForm({ ...manualForm, date: e.target.value })}
-                className="w-full border rounded-lg px-2 py-1.5 text-sm outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full border rounded-lg px-2 py-1.5 text-sm outline-none focus:ring-2 focus:ring-ring"
               />
             </div>
           </div>
@@ -202,21 +202,21 @@ export default function TimeTracker({ taskId, currentUserId }: Props) {
             value={manualForm.note}
             onChange={(e) => setManualForm({ ...manualForm, note: e.target.value })}
             placeholder="Note (optional)"
-            className="w-full border rounded-lg px-2 py-1.5 text-sm outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full border rounded-lg px-2 py-1.5 text-sm outline-none focus:ring-2 focus:ring-ring"
           />
           <div className="flex gap-2">
             <button
               type="button"
               onClick={submitManual}
               disabled={saving || (parseInt(manualForm.hours || '0') + parseInt(manualForm.minutes || '0') <= 0)}
-              className="flex-1 bg-blue-600 text-white text-xs py-1.5 rounded-lg hover:bg-blue-700 disabled:opacity-60 font-medium"
+              className="flex-1 bg-primary text-white text-xs py-1.5 rounded-lg hover:bg-primary-hover disabled:opacity-60 font-medium"
             >
               {saving ? 'Saving…' : 'Add entry'}
             </button>
             <button
               type="button"
               onClick={() => setShowManual(false)}
-              className="text-xs text-gray-500 px-3 py-1.5 rounded-lg hover:bg-gray-100"
+              className="text-xs text-foreground-tertiary px-3 py-1.5 rounded-lg hover:bg-muted"
             >
               Cancel
             </button>
@@ -228,17 +228,17 @@ export default function TimeTracker({ taskId, currentUserId }: Props) {
       {summary.logs.length > 0 && (
         <div className="divide-y border rounded-xl overflow-hidden">
           {summary.logs.map((log) => (
-            <div key={log.id} className="px-3 py-2.5 flex items-start gap-3 hover:bg-gray-50">
+            <div key={log.id} className="px-3 py-2.5 flex items-start gap-3 hover:bg-muted/50">
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold text-gray-700">
+                  <span className="text-xs font-semibold text-foreground-secondary">
                     {log.duration_minutes != null ? fmtMinutes(log.duration_minutes) : (
-                      <span className="text-blue-500">Running…</span>
+                      <span className="text-primary">Running…</span>
                     )}
                   </span>
-                  <span className="text-xs text-gray-400">{log.user?.name}</span>
+                  <span className="text-xs text-foreground-tertiary">{log.user?.name}</span>
                   {log.started_at && (
-                    <span className="text-xs text-gray-300">
+                    <span className="text-xs text-foreground-muted">
                       {new Date(log.started_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                     </span>
                   )}
@@ -249,14 +249,14 @@ export default function TimeTracker({ taskId, currentUserId }: Props) {
                       aria-label="Edit note"
                       value={editNote}
                       onChange={(e) => setEditNote(e.target.value)}
-                      className="flex-1 border rounded px-2 py-1 text-xs outline-none focus:ring-1 focus:ring-blue-400"
+                      className="flex-1 border rounded px-2 py-1 text-xs outline-none focus:ring-1 focus:ring-ring"
                       autoFocus
                     />
-                    <button type="button" onClick={() => saveEditNote(log.id)} className="text-xs text-blue-500 hover:text-blue-700 font-medium">Save</button>
-                    <button type="button" onClick={() => setEditingId(null)} className="text-xs text-gray-400">Cancel</button>
+                    <button type="button" onClick={() => saveEditNote(log.id)} className="text-xs text-primary hover:text-primary font-medium">Save</button>
+                    <button type="button" onClick={() => setEditingId(null)} className="text-xs text-foreground-tertiary">Cancel</button>
                   </div>
                 ) : log.note ? (
-                  <p className="text-xs text-gray-500 mt-0.5">{log.note}</p>
+                  <p className="text-xs text-foreground-tertiary mt-0.5">{log.note}</p>
                 ) : null}
               </div>
               {log.user?.id === currentUserId && !log.is_running && (
@@ -264,7 +264,7 @@ export default function TimeTracker({ taskId, currentUserId }: Props) {
                   <button
                     type="button"
                     onClick={() => { setEditingId(log.id); setEditNote(log.note ?? ''); }}
-                    className="text-xs text-gray-400 hover:text-gray-600"
+                    className="text-xs text-foreground-tertiary hover:text-foreground-secondary"
                     title="Edit note"
                   >
                     ✎
@@ -272,7 +272,7 @@ export default function TimeTracker({ taskId, currentUserId }: Props) {
                   <button
                     type="button"
                     onClick={() => deleteLog(log.id)}
-                    className="text-xs text-gray-300 hover:text-red-500"
+                    className="text-xs text-foreground-muted hover:text-destructive"
                     title="Delete"
                   >
                     ✕
@@ -285,7 +285,7 @@ export default function TimeTracker({ taskId, currentUserId }: Props) {
       )}
 
       {summary.logs.length === 0 && (
-        <p className="text-xs text-gray-400 text-center py-2">No time logged yet.</p>
+        <p className="text-xs text-foreground-tertiary text-center py-2">No time logged yet.</p>
       )}
     </div>
   );

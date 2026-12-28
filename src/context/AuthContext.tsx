@@ -14,6 +14,8 @@ interface AuthContextType {
   user: User | null;
   token: string | null;
   login: (email: string, password: string) => Promise<void>;
+  /** Finish sign-in with a token the caller already obtained (no second /auth/login call). */
+  completeLogin: (token: string, user: User) => void;
   register: (name: string, email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   loading: boolean;
@@ -47,12 +49,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     init();
   }, []);
 
+  const completeLogin = (newToken: string, newUser: User) => {
+    localStorage.setItem('token', newToken);
+    setToken(newToken);
+    setUser(newUser);
+    router.push('/workspaces');
+  };
+
   const login = async (email: string, password: string) => {
     const { data } = await api.post('/auth/login', { email, password });
-    localStorage.setItem('token', data.token);
-    setToken(data.token);
-    setUser(data.user);
-    router.push('/workspaces');
+    completeLogin(data.token, data.user);
   };
 
   const register = async (name: string, email: string, password: string) => {
@@ -82,7 +88,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, login, register, logout, loading }}>
+    <AuthContext.Provider value={{ user, token, login, completeLogin, register, logout, loading }}>
       {children}
     </AuthContext.Provider>
   );

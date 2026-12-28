@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { format, isToday, isTomorrow } from 'date-fns';
+import { format, isToday, isTomorrow, parseISO } from 'date-fns';
 import {
-  CheckSquare, AlertCircle, CheckCircle2, FolderOpen,
-  Plus, Calendar, MoreHorizontal, LayoutGrid,
+  CheckSquare, AlertCircle, CheckCircle2, Clock,
+  Plus, Calendar, MoreHorizontal, LayoutGrid, ChevronDown,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import api from '@/lib/api';
@@ -22,10 +22,10 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { PriorityBadge } from '@/components/ui/priority-badge';
+import type { DashboardSummary, DashboardTask } from '@/types';
 
 /* ─── Types ─────────────────────────────────────────────────────────────────── */
 interface DashProject {
@@ -35,20 +35,12 @@ interface DashProject {
   status: string;
   tasks_count: number;
   done_tasks_count?: number;
+  overdue_tasks_count?: number;
   updated_at?: string;
   members?: { id: string; name: string }[];
 }
 
-interface DashTask {
-  id: string;
-  title: string;
-  status: string;
-  priority: string;
-  due_date?: string;
-  completed?: boolean;
-  project_id: string;
-  project_name?: string;
-}
+type DashTask = DashboardTask;
 
 interface ActivityItem {
   id: string;
@@ -76,15 +68,22 @@ function greeting(): string {
   return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
 }
 
+function fmtMinutes(m: number): string {
+  if (!m) return '0m';
+  const h = Math.floor(m / 60);
+  const r = m % 60;
+  return h ? (r ? `${h}h ${r}m` : `${h}h`) : `${r}m`;
+}
+
 function urgencyColor(due: string): string {
-  const d = new Date(due);
+  const d = parseISO(due);
   if (isToday(d)) return 'text-destructive';
   if (isTomorrow(d)) return 'text-warning';
   return 'text-foreground-tertiary';
 }
 
 function dayLabel(due: string): string {
-  const d = new Date(due);
+  const d = parseISO(due);
   if (isToday(d)) return 'Today';
   if (isTomorrow(d)) return 'Tomorrow';
   return format(d, 'EEE MMM d');
@@ -174,7 +173,8 @@ function TaskRow({
   projectColor: string;
   onToggle: (id: string) => void;
 }) {
-  const done = task.status === 'done' || task.completed;
+  const done = task.status === 'done';
+  const rescheduled = !!task.original_due_date && !!task.due_date && task.original_due_date !== task.due_date;
   return (
     <div className={cn(
       'flex items-center gap-3 py-2.5 px-3 rounded-lg hover:bg-accent/50 transition-all duration-150 group',
@@ -184,6 +184,7 @@ function TaskRow({
         checked={done}
         onCheckedChange={() => onToggle(task.id)}
         className="flex-shrink-0"
+        aria-label={done ? `Mark “${task.title}” as not done` : `Mark “${task.title}” as done`}
       />
       <span className={cn(
         'flex-1 text-sm font-medium transition-all duration-300 truncate',
@@ -191,6 +192,18 @@ function TaskRow({
       )}>
         {task.title}
       </span>
+
+      {task.planned_minutes ? (
+        <span className="text-xs text-foreground-tertiary flex-shrink-0 tabular-nums" title="Planned time">
+          {fmtMinutes(task.planned_minutes)}
+        </span>
+      ) : null}
+      {rescheduled && (
+        <span className="hidden sm:inline text-[10px] px-1.5 py-0.5 rounded bg-warning-subtle text-foreground flex-shrink-0"
+          title={`Originally due ${format(parseISO(task.original_due_date!), 'MMM d')}`}>
+          moved
+        </span>
+      )}
 
       {/* Project badge */}
       <span className="hidden sm:flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-muted text-xs text-foreground-secondary flex-shrink-0">
@@ -203,11 +216,11 @@ function TaskRow({
       {/* Due date (visible on hover) */}
       {task.due_date && (
         <span className={cn(
-          'text-xs hidden group-hover:inline-flex items-center gap-1 flex-shrink-0',
-          isOverdue(task.due_date) ? 'text-destructive' : 'text-foreground-tertiary',
+          'text-xs inline-flex items-center gap-1 flex-shrink-0',
+          !done && isOverdue(task.due_date) ? 'text-destructive' : 'text-foreground-tertiary',
         )}>
-          <Calendar className="w-3 h-3" />
-          {format(new Date(task.due_date), 'MMM d')}
+          <Calendar className="w-3 h-3" aria-hidden />
+          {format(parseISO(task.due_date), 'MMM d')}
         </span>
       )}
 
@@ -240,7 +253,7 @@ function ProjectListItem({ project, workspaceId }: { project: DashProject; works
           {total > 0 ? `${total - done} open` : '—'}
         </span>
       </button>
-      <Progress value={pct} className="h-[2px] mt-0.5 mx-3" />
+      <Progress value={pct} aria-label={`${project.name} progress`} className="h-[2px] mt-0.5 mx-3" />
     </div>
   );
 }
@@ -272,10 +285,11 @@ function ProjectCard({ project, workspaceId }: { project: DashProject; workspace
           </h3>
           <DropdownMenu>
             <DropdownMenuTrigger
+              aria-label={`Actions for ${project.name}`}
               onClick={(e) => e.stopPropagation()}
               className={cn(
                 'h-7 w-7 flex items-center justify-center rounded-md',
-                'opacity-0 group-hover:opacity-100 transition-opacity',
+                'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity',
                 'text-foreground-muted hover:text-foreground hover:bg-accent outline-none',
               )}
             >
@@ -288,10 +302,6 @@ function ProjectCard({ project, workspaceId }: { project: DashProject; workspace
               <DropdownMenuItem onClick={(e) => { e.stopPropagation(); router.push(`/workspaces/${workspaceId}/projects/${project.id}/settings`); }}>
                 Settings
               </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" onClick={(e) => e.stopPropagation()}>
-                Delete
-              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -302,10 +312,13 @@ function ProjectCard({ project, workspaceId }: { project: DashProject; workspace
         </p>
 
         {/* Progress */}
-        <Progress value={pct} className="h-1.5 mb-2" />
+        <Progress value={pct} aria-label={`${project.name} progress`} className="h-1.5 mb-2" />
         <div className="flex items-center justify-between text-xs text-foreground-tertiary mb-3">
           <span>{pct}% complete</span>
-          <span>{total - done} open tasks</span>
+          <span>
+            {total - done} open
+            {project.overdue_tasks_count ? <span className="text-destructive"> · {project.overdue_tasks_count} overdue</span> : null}
+          </span>
         </div>
 
         {/* Footer */}
@@ -354,37 +367,24 @@ export default function DashboardPage() {
   const { user } = useAuth();
 
   const [projects, setProjects] = useState<DashProject[]>([]);
-  const [tasks, setTasks] = useState<DashTask[]>([]);
+  const [summary, setSummary] = useState<DashboardSummary | null>(null);
+  const [summaryError, setSummaryError] = useState(false);
   const [activity, setActivity] = useState<ActivityItem[]>([]);
   const [loadingProjects, setLoadingProjects] = useState(true);
   const [loadingTasks, setLoadingTasks] = useState(true);
+  const [scope, setScope] = useState<'mine' | 'all'>('mine');
   const [sortBy, setSortBy] = useState<'updated' | 'name' | 'tasks'>('updated');
   const [mounted, setMounted] = useState(false);
-
+  const [version, setVersion] = useState(0);
 
   useEffect(() => { void Promise.resolve().then(() => setMounted(true)); }, []);
 
   /* ── Fetch ──────────────────────────────────────────────────────────────── */
-  // Extract to a primitive so the effect dep array doesn't hold the whole user object
-  const userId = user?.id;
-
   useEffect(() => {
-    // All setState calls happen inside .then / .catch / .finally — never synchronously
     api.get<DashProject[]>(`/workspaces/${workspaceId}/projects`)
-      .then((r) => setProjects(r.data ?? []))
+      .then((r) => setProjects(Array.isArray(r.data) ? r.data : []))
       .catch(() => setProjects([]))
       .finally(() => setLoadingProjects(false));
-
-    if (userId) {
-      api.get<DashTask[]>(`/workspaces/${workspaceId}/tasks`, {
-        params: { assignee_id: userId, per_page: 10, status: 'open' },
-      })
-        .then((r) => setTasks(Array.isArray(r.data) ? r.data : []))
-        .catch(() => setTasks([]))
-        .finally(() => setLoadingTasks(false));
-    } else {
-      void Promise.resolve().then(() => setLoadingTasks(false));
-    }
 
     api.get(`/workspaces/${workspaceId}/activity`, { params: { limit: 8 } })
       .then((r) => {
@@ -392,35 +392,46 @@ export default function DashboardPage() {
         setActivity(Array.isArray(items) ? items : []);
       })
       .catch(() => setActivity([]));
-  }, [workspaceId, userId]);
+  }, [workspaceId]);
 
-  /* ── Computed stats ─────────────────────────────────────────────────────── */
-  const activeProjects = projects.filter((p) => p.status === 'active').length;
-  const openTasks = tasks.filter((t) => t.status !== 'done').length;
-  const overdueTasks = tasks.filter((t) => t.due_date && isOverdue(t.due_date) && t.status !== 'done').length;
-  // Completed tasks (best-effort — no completed_at in type)
-  const completedThisWeek = tasks.filter((t) => t.status === 'done').length;
+  // Counts come from the server over all tasks (not a page of them), for the user's local date.
+  useEffect(() => {
+    let cancelled = false;
+    api.get<DashboardSummary>(`/workspaces/${workspaceId}/dashboard`, {
+      params: { date: format(new Date(), 'yyyy-MM-dd'), scope },
+    })
+      .then((r) => { if (!cancelled) { setSummary(r.data); setSummaryError(false); } })
+      .catch(() => { if (!cancelled) setSummaryError(true); })
+      .finally(() => { if (!cancelled) setLoadingTasks(false); });
+    return () => { cancelled = true; };
+  }, [workspaceId, scope, version]);
+
+  const reload = () => setVersion((v) => v + 1);
 
   /* ── Task completion toggle ─────────────────────────────────────────────── */
-  const handleToggle = useCallback(async (taskId: string) => {
-    setTasks((prev) => prev.map((t) =>
-      t.id === taskId
-        ? { ...t, status: t.status === 'done' ? 'todo' : 'done' }
-        : t,
-    ));
+  const patchLocal = (taskId: string, status: DashTask['status']) =>
+    setSummary((prev) => prev && ({
+      ...prev,
+      today: { ...prev.today, tasks: prev.today.tasks.map((t) => (t.id === taskId ? { ...t, status } : t)) },
+      overdue: prev.overdue.map((t) => (t.id === taskId ? { ...t, status } : t)),
+      in_progress: prev.in_progress.map((t) => (t.id === taskId ? { ...t, status } : t)),
+      upcoming: prev.upcoming.map((t) => (t.id === taskId ? { ...t, status } : t)),
+    }));
+
+  const handleToggle = useCallback(async (task: DashTask) => {
+    const next = task.status === 'done' ? 'todo' : 'done';
+    patchLocal(task.id, next);
     try {
-      const task = tasks.find((t) => t.id === taskId);
-      const newStatus = task?.status === 'done' ? 'todo' : 'done';
-      await api.patch(`/workspaces/${workspaceId}/projects/${task!.project_id}/tasks/${taskId}`, { status: newStatus });
+      await api.patch(`/workspaces/${workspaceId}/projects/${task.project_id}/tasks/${task.id}`, { status: next });
+      reload();  // refresh counts and trends
     } catch {
-      // Revert on failure
-      setTasks((prev) => prev.map((t) =>
-        t.id === taskId
-          ? { ...t, status: t.status === 'done' ? 'todo' : 'done' }
-          : t,
-      ));
+      patchLocal(task.id, task.status);
     }
-  }, [tasks, workspaceId]);
+  }, [workspaceId]);
+
+  /* ── New task: pick the project (or create one first) ───────────────────── */
+  const newTaskIn = (projectId: string) => router.push(`/workspaces/${workspaceId}/projects/${projectId}?new=1`);
+  const newProject = () => router.push(`/workspaces/${workspaceId}/projects?new=1`);
 
   /* ── Project map (for task rows) ────────────────────────────────────────── */
   const projectMap = useMemo(
@@ -435,17 +446,9 @@ export default function DashboardPage() {
     return (b.updated_at ?? '').localeCompare(a.updated_at ?? '');
   }), [projects, sortBy]);
 
-  /* ── Upcoming deadlines ─────────────────────────────────────────────────── */
-  const upcoming = useMemo(() => tasks
-    .filter((t) => t.due_date && t.status !== 'done')
-    .sort((a, b) => (a.due_date ?? '') < (b.due_date ?? '') ? -1 : 1)
-    .slice(0, 8),
-    [tasks],
-  );
-
-  // Group by day label
+  /* ── Due in the next 7 days (excludes today and overdue), grouped by day ── */
   const upcomingGroups: { label: string; tasks: DashTask[] }[] = [];
-  upcoming.forEach((t) => {
+  (summary?.upcoming ?? []).forEach((t) => {
     const label = t.due_date ? dayLabel(t.due_date) : 'No date';
     const existing = upcomingGroups.find((g) => g.label === label);
     if (existing) existing.tasks.push(t);
@@ -453,13 +456,31 @@ export default function DashboardPage() {
   });
 
   const loading = loadingProjects;
+  const c = summary?.counts;
+  const tr = summary?.trend;
+  const today = summary?.today;
+  const weekDelta = tr ? tr.completed_this_week - tr.completed_last_week : 0;
+
+  const renderRows = (list: DashTask[]) => (
+    <div className="space-y-0.5">
+      {list.map((t) => (
+        <TaskRow
+          key={t.id}
+          task={t}
+          projectName={t.project?.name ?? projectMap[t.project_id]?.name ?? 'Unknown'}
+          projectColor={projectColor(t.project_id)}
+          onToggle={() => handleToggle(t)}
+        />
+      ))}
+    </div>
+  );
 
   /* ─────────────────────────────────────────────────────────────────────── */
   return (
-    <div className="max-w-6xl mx-auto px-6 py-6 space-y-8">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-8">
 
       {/* ── Section 1: Page header ─────────────────────────────────────── */}
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">
             {mounted ? `${greeting()}, ${user?.name?.split(' ')[0] ?? ''}` : ''}
@@ -468,57 +489,97 @@ export default function DashboardPage() {
             {mounted ? format(new Date(), 'EEEE, MMMM d') : ''}
           </p>
         </div>
-        <div className="flex gap-2 flex-shrink-0">
-          <Button variant="outline" size="sm" onClick={() => router.push(`/workspaces/${workspaceId}/projects`)}>
-            <Plus className="w-4 h-4 mr-1.5" />
-            New task
-          </Button>
-          <Button size="sm" onClick={() => router.push(`/workspaces/${workspaceId}/projects`)}>
+        <div className="flex flex-wrap gap-2 flex-shrink-0">
+          <div role="group" aria-label="Whose work to show" className="flex rounded-md border border-border p-0.5 text-xs">
+            {(['mine', 'all'] as const).map((s) => (
+              <button key={s} type="button" aria-pressed={scope === s} onClick={() => setScope(s)}
+                className={cn('px-2.5 py-1 rounded', scope === s ? 'bg-muted text-foreground font-medium' : 'text-foreground-secondary hover:text-foreground')}>
+                {s === 'mine' ? 'My work' : 'Everyone'}
+              </button>
+            ))}
+          </div>
+          {projects.length === 1 ? (
+            <Button variant="outline" size="sm" onClick={() => newTaskIn(projects[0].id)}>
+              <Plus className="w-4 h-4 mr-1.5" />
+              New task
+            </Button>
+          ) : projects.length === 0 ? (
+            <Button variant="outline" size="sm" onClick={newProject} disabled={loadingProjects}
+              title="Create a project first">
+              <Plus className="w-4 h-4 mr-1.5" />
+              New task
+            </Button>
+          ) : (
+            <DropdownMenu>
+              <DropdownMenuTrigger className="inline-flex items-center h-8 rounded-md border border-border bg-background px-3 text-sm font-medium hover:bg-accent outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <Plus className="w-4 h-4 mr-1.5" />
+                New task
+                <ChevronDown className="w-3.5 h-3.5 ml-1 opacity-60" aria-hidden />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                {projects.map((p) => (
+                  <DropdownMenuItem key={p.id} onClick={() => newTaskIn(p.id)}>
+                    <span className="truncate">in {p.name}</span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+          <Button size="sm" onClick={newProject}>
             <Plus className="w-4 h-4 mr-1.5" />
             New project
           </Button>
         </div>
       </div>
 
-      {/* ── Section 2: Stats row ───────────────────────────────────────── */}
+      {summaryError && (
+        <div role="alert" className="flex items-center gap-3 rounded-lg border border-destructive/40 bg-destructive-subtle px-3 py-2 text-sm text-foreground">
+          Couldn&apos;t load your task summary.
+          <button type="button" className="underline underline-offset-2" onClick={reload}>Retry</button>
+        </div>
+      )}
+
+      {/* ── Section 2: Stats row (all computed on the server from real data) ── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           icon={CheckSquare}
           iconBg="bg-primary-subtle"
           iconColor="text-primary"
-          value={openTasks}
+          value={c?.open ?? 0}
           label="Open tasks"
-          trend="+3 this week"
-          trendColor="text-success"
+          trend={c ? `${c.due_today} due today` : undefined}
+          trendColor="text-foreground-secondary"
           loading={loadingTasks}
         />
         <StatCard
           icon={AlertCircle}
           iconBg="bg-destructive-subtle"
           iconColor="text-destructive"
-          value={overdueTasks}
+          value={c?.overdue ?? 0}
           label="Overdue"
-          trend={overdueTasks === 0 ? 'All clear' : undefined}
-          trendColor="text-success"
+          trend={c ? (c.overdue === 0 ? 'All clear' : (c.rescheduled ? `${c.rescheduled} rescheduled` : undefined)) : undefined}
+          trendColor={c?.overdue === 0 ? 'text-success' : 'text-foreground-secondary'}
           loading={loadingTasks}
         />
         <StatCard
           icon={CheckCircle2}
           iconBg="bg-success-subtle"
           iconColor="text-success"
-          value={completedThisWeek}
+          value={tr?.completed_this_week ?? 0}
           label="Completed this week"
-          trend="+5 vs last week"
-          trendColor="text-success"
+          trend={tr ? `${weekDelta >= 0 ? '+' : ''}${weekDelta} vs last week` : undefined}
+          trendColor={weekDelta >= 0 ? 'text-success' : 'text-warning'}
           loading={loadingTasks}
         />
         <StatCard
-          icon={FolderOpen}
-          iconBg="bg-primary-subtle"
-          iconColor="text-primary"
-          value={activeProjects}
-          label="Active projects"
-          loading={loadingProjects}
+          icon={Clock}
+          iconBg="bg-warning-subtle"
+          iconColor="text-warning"
+          value={today?.logged_minutes ?? 0}
+          label="Minutes logged today"
+          trend={today ? `of ${fmtMinutes(today.planned_minutes)} planned` : undefined}
+          trendColor="text-foreground-secondary"
+          loading={loadingTasks}
         />
       </div>
 
@@ -528,10 +589,10 @@ export default function DashboardPage() {
         {/* LEFT ─────────────────────────────────────────────────────────── */}
         <div className="lg:col-span-2 space-y-6">
 
-          {/* My tasks */}
+          {/* Today */}
           <div>
             <SectionHeader
-              title="My tasks"
+              title={c ? `Today · ${c.due_today} task${c.due_today === 1 ? '' : 's'}${today?.planned_minutes_remaining ? ` · ${fmtMinutes(today.planned_minutes_remaining)} left` : ''}` : 'Today'}
               action={
                 <Button variant="ghost" size="sm" className="text-xs h-7"
                   onClick={() => router.push(`/workspaces/${workspaceId}/projects`)}>
@@ -546,35 +607,39 @@ export default function DashboardPage() {
                   <Skeleton key={i} className="h-10 w-full rounded-lg" />
                 ))}
               </div>
-            ) : tasks.length === 0 ? (
+            ) : (today?.tasks.length ?? 0) === 0 ? (
               <div className="flex flex-col items-center justify-center py-10 text-center">
-                <CheckSquare className="w-8 h-8 text-foreground-muted mb-2" />
-                <p className="text-sm font-medium text-foreground-secondary mb-0.5">No tasks assigned to you</p>
-                <p className="text-xs text-foreground-tertiary mb-3">Tasks assigned to you will appear here.</p>
+                <CheckSquare className="w-8 h-8 text-foreground-muted mb-2" aria-hidden />
+                <p className="text-sm font-medium text-foreground-secondary mb-0.5">Nothing due today</p>
+                <p className="text-xs text-foreground-tertiary mb-3">
+                  {scope === 'mine' ? 'Tasks assigned to you, or unassigned tasks you created, appear here.' : 'No open task in this workspace is due today.'}
+                </p>
                 <Button size="sm" variant="outline"
                   onClick={() => router.push(`/workspaces/${workspaceId}/projects`)}>
                   Browse projects
                 </Button>
               </div>
-            ) : (
-              <div className="space-y-0.5">
-                {tasks.map((t) => {
-                  const proj = projectMap[t.project_id];
-                  const pName = t.project_name ?? proj?.name ?? 'Unknown';
-                  const pColor = projectColor(t.project_id);
-                  return (
-                    <TaskRow
-                      key={t.id}
-                      task={t}
-                      projectName={pName}
-                      projectColor={pColor}
-                      onToggle={handleToggle}
-                    />
-                  );
-                })}
-              </div>
-            )}
+            ) : renderRows(today!.tasks)}
           </div>
+
+          {(summary?.overdue.length ?? 0) > 0 && (
+            <div>
+              <SectionHeader title={`Overdue · ${c?.overdue ?? 0}`} />
+              {renderRows(summary!.overdue)}
+              {(c?.overdue ?? 0) > summary!.overdue.length && (
+                <p className="text-xs text-foreground-tertiary px-3 pt-1">
+                  Showing the oldest {summary!.overdue.length}. Use the Overdue filter in a project to see all.
+                </p>
+              )}
+            </div>
+          )}
+
+          {(summary?.in_progress.length ?? 0) > 0 && (
+            <div>
+              <SectionHeader title={`In progress · ${c?.in_progress ?? 0}`} />
+              {renderRows(summary!.in_progress)}
+            </div>
+          )}
 
           {/* Recent activity */}
           <div>
@@ -606,11 +671,6 @@ export default function DashboardPage() {
                     </div>
                   ))}
                 </div>
-                <button type="button"
-                  className="text-xs text-primary hover:underline mt-3 block"
-                  onClick={() => {}}>
-                  View all activity →
-                </button>
               </>
             )}
           </div>
@@ -624,8 +684,7 @@ export default function DashboardPage() {
             <SectionHeader
               title="Projects"
               action={
-                <Button size="sm" variant="ghost" className="text-xs h-7"
-                  onClick={() => router.push(`/workspaces/${workspaceId}/projects`)}>
+                <Button size="sm" variant="ghost" className="text-xs h-7" onClick={newProject}>
                   <Plus className="w-3.5 h-3.5 mr-1" />New
                 </Button>
               }
@@ -648,11 +707,11 @@ export default function DashboardPage() {
 
           {/* Upcoming deadlines */}
           <div>
-            <SectionHeader title="Due soon" />
+            <SectionHeader title={`Next 7 days${c ? ` · ${c.due_next_7_days}` : ''}`} />
 
-            {upcoming.length === 0 ? (
+            {upcomingGroups.length === 0 ? (
               <p className="text-sm text-foreground-muted text-center py-4">
-                {loadingTasks ? 'Loading…' : 'No upcoming deadlines.'}
+                {loadingTasks ? 'Loading…' : 'Nothing due in the next 7 days.'}
               </p>
             ) : (
               <div className="space-y-3">
@@ -663,7 +722,7 @@ export default function DashboardPage() {
                       {group.label}
                     </p>
                     {group.tasks.map((t) => {
-                      const proj = projectMap[t.project_id];
+                      const proj = t.project ?? projectMap[t.project_id];
                       return (
                         <div key={t.id} className="flex items-center gap-2 py-1.5">
                           <span className={cn('text-xs font-medium w-16 flex-shrink-0', urgencyColor(t.due_date!))}>
@@ -717,7 +776,7 @@ export default function DashboardPage() {
             </div>
             <p className="text-sm font-medium text-foreground-secondary mb-1">No projects yet</p>
             <p className="text-xs text-foreground-tertiary mb-4">Create your first project to get started.</p>
-            <Button size="sm" onClick={() => router.push(`/workspaces/${workspaceId}/projects`)}>
+            <Button size="sm" onClick={newProject}>
               Create your first project
             </Button>
           </div>

@@ -42,7 +42,7 @@ function ActionDropdown({ label, children }: { label: React.ReactNode; children:
         {label}
       </button>
       {open && (
-        <div className="absolute bottom-full mb-2 left-0 bg-white border rounded-xl shadow-xl z-50 min-w-44 overflow-hidden">
+        <div className="absolute bottom-full mb-2 left-0 bg-card border rounded-xl shadow-xl z-50 min-w-44 overflow-hidden">
           {children}
         </div>
       )}
@@ -113,7 +113,7 @@ export default function BulkActionBar({ selectedIds, workspaceId, projectId, onC
               type="button"
               disabled={busy}
               onClick={() => runBulk('move_status', { status: s.value })}
-              className="w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 text-left"
+              className="w-full px-4 py-2 text-sm text-foreground-secondary hover:bg-muted/50 text-left"
             >
               {s.label}
             </button>
@@ -131,7 +131,7 @@ export default function BulkActionBar({ selectedIds, workspaceId, projectId, onC
                 type="button"
                 disabled={busy}
                 onClick={() => runBulk('assign', { user_id: m.id })}
-                className="w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 text-left"
+                className="w-full px-4 py-2 text-sm text-foreground-secondary hover:bg-muted/50 text-left"
               >
                 {m.name}
               </button>
@@ -150,7 +150,7 @@ export default function BulkActionBar({ selectedIds, workspaceId, projectId, onC
                 type="button"
                 disabled={busy}
                 onClick={() => runBulk('add_label', { label_id: l.id })}
-                className="flex items-center gap-2 w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 text-left"
+                className="flex items-center gap-2 w-full px-4 py-2 text-sm text-foreground-secondary hover:bg-muted/50 text-left"
               >
                 <svg width="10" height="10" viewBox="0 0 10 10" className="flex-shrink-0">
                   <circle cx="5" cy="5" r="5" fill={l.color} />
@@ -167,7 +167,7 @@ export default function BulkActionBar({ selectedIds, workspaceId, projectId, onC
         type="button"
         disabled={busy}
         onClick={confirmDelete}
-        className="text-sm bg-red-500/80 hover:bg-red-500 text-white rounded-lg px-3 py-1.5 transition-colors disabled:opacity-50"
+        className="text-sm bg-destructive/90 hover:bg-destructive text-white rounded-lg px-3 py-1.5 transition-colors disabled:opacity-50"
       >
         Delete
       </button>
@@ -177,7 +177,7 @@ export default function BulkActionBar({ selectedIds, workspaceId, projectId, onC
       <button
         type="button"
         onClick={onClear}
-        className="text-sm text-white/60 hover:text-white"
+        className="text-sm text-white/80 hover:text-white"
         aria-label="Deselect all"
       >
         ✕

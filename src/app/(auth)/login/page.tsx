@@ -35,7 +35,7 @@ function apiError(err: unknown): string {
 }
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { completeLogin } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [step, setStep] = useState<'credentials' | 'totp'>('credentials');
   const [totpCode, setTotpCode] = useState('');
@@ -57,7 +57,7 @@ export default function LoginPage() {
   /* ── Step 1: email + password ─────────────────────────────────────────── */
   const onCredentialsSubmit = async (values: LoginForm) => {
     try {
-      const { data } = await api.post<{ requires_2fa?: boolean }>('/auth/login', {
+      const { data } = await api.post<{ requires_2fa?: boolean; token?: string; user?: Parameters<typeof completeLogin>[1] }>('/auth/login', {
         email:    values.email,
         password: values.password,
       });
@@ -66,8 +66,9 @@ export default function LoginPage() {
         setStashedEmail(values.email);
         setStashedPassword(values.password);
         setStep('totp');
-      } else {
-        await login(values.email, values.password);
+      } else if (data.token && data.user) {
+        // Use the token from this response; logging in again minted a second token.
+        completeLogin(data.token, data.user);
       }
     } catch (err) {
       toast.error('Sign in failed', { description: apiError(err) });

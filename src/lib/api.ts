@@ -19,9 +19,14 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (res) => res,
   (err) => {
-    if (err.response?.status === 401) {
+    // An expired/revoked session goes back to the login page. A 401 from the sign-in
+    // endpoints themselves is a wrong password: let the form show the error instead
+    // of reloading the page (which swallowed the message).
+    const url = (err.config?.url as string | undefined) ?? '';
+    const isAuthAttempt = /\/auth\/(login|register|two-factor-challenge)$/.test(url);
+    if (err.response?.status === 401 && !isAuthAttempt) {
       localStorage.removeItem('token');
-      window.location.href = '/login';
+      if (window.location.pathname !== '/login') window.location.href = '/login';
     }
     if (err.response?.status === 403 && err.response?.data?.message === '2fa_required') {
       const match = (err.config?.url as string | undefined)?.match(/\/workspaces\/([^/?]+)/);
