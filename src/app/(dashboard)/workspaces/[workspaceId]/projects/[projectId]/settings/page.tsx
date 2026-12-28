@@ -22,7 +22,7 @@ import { CSS } from '@dnd-kit/utilities';
 import {
   Settings, Users, Shield, Columns2, Tag, Sliders, Copy, Zap, Flag,
   Workflow, Webhook as WebhookIcon, Archive, Trash2, ChevronLeft, Plus, X,
-  GripVertical, MoreHorizontal, Loader2, ExternalLink,
+  GripVertical, MoreHorizontal, Loader2, ExternalLink, ArrowDownUp,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
@@ -36,6 +36,7 @@ import type {
   Webhook, WebhookEvent,
 } from '@/types';
 
+import ImportExportSection from '@/components/ImportExportSection';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label as FormLabel } from '@/components/ui/label';
@@ -87,7 +88,7 @@ interface LabelWithCount {
 type Section =
   | 'general' | 'members' | 'roles' | 'statuses' | 'labels'
   | 'custom-fields' | 'templates' | 'sprints' | 'milestones'
-  | 'automations' | 'webhooks';
+  | 'automations' | 'webhooks' | 'import-export';
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -228,6 +229,7 @@ export default function ProjectSettingsPage() {
         <NavGroup label="Integrations">
           <NavItem id="automations" current={section} onSelect={setSection} icon={Workflow} label="Automations" />
           <NavItem id="webhooks" current={section} onSelect={setSection} icon={WebhookIcon} label="Webhooks" />
+          <NavItem id="import-export" current={section} onSelect={setSection} icon={ArrowDownUp} label="Import / Export" />
         </NavGroup>
 
         <NavGroup label="Danger Zone">
@@ -276,6 +278,9 @@ export default function ProjectSettingsPage() {
           )}
           {section === 'webhooks' && (
             <WebhooksSection workspaceId={workspaceId} projectId={projectId} />
+          )}
+          {section === 'import-export' && (
+            <ImportExportSection workspaceId={workspaceId} projectId={projectId} />
           )}
         </div>
       </div>

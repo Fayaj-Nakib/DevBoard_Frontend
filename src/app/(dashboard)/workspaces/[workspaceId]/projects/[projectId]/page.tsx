@@ -99,7 +99,6 @@ function ProjectPageInner() {
 
   /* ── View state ─────────────────────────────────────────────────────────── */
   const [activeTab, setActiveTab] = useState<ViewTab>('board');
-  const [selectedSprint, setSelectedSprint] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
   /* ── Hooks ──────────────────────────────────────────────────────────────── */
@@ -110,6 +109,7 @@ function ProjectPageInner() {
     label_ids:     searchParams.getAll('label_ids[]').length ? searchParams.getAll('label_ids[]') : undefined,
     assignee_ids:  searchParams.getAll('assignee_ids[]').length ? searchParams.getAll('assignee_ids[]') : undefined,
     milestone_id:  searchParams.get('milestone_id') ?? undefined,
+    sprint_id:     searchParams.get('sprint_id') ?? undefined,
     due_date_from: searchParams.get('due_date_from') ?? undefined,
     due_date_to:   searchParams.get('due_date_to') ?? undefined,
     status:        searchParams.get('status') ?? undefined,
@@ -129,6 +129,7 @@ function ProjectPageInner() {
     newFilters.label_ids?.forEach((id) => p.append('label_ids[]', id));
     newFilters.assignee_ids?.forEach((id) => p.append('assignee_ids[]', id));
     if (newFilters.milestone_id)  p.set('milestone_id', newFilters.milestone_id);
+    if (newFilters.sprint_id)     p.set('sprint_id', newFilters.sprint_id);
     if (newFilters.due_date_from) p.set('due_date_from', newFilters.due_date_from);
     if (newFilters.due_date_to)   p.set('due_date_to', newFilters.due_date_to);
     if (newFilters.status)        p.set('status', newFilters.status);
@@ -437,8 +438,11 @@ function ProjectPageInner() {
         {sprints.length > 0 && (
           <select
             aria-label="Sprint filter"
-            value={selectedSprint}
-            onChange={(e) => setSelectedSprint(e.target.value)}
+            value={filters.sprint_id ?? 'all'}
+            onChange={(e) => handleFilterChange({
+              ...filters,
+              sprint_id: e.target.value === 'all' ? undefined : e.target.value,
+            })}
             className="h-7 text-xs bg-background border border-border rounded-md px-2 text-foreground-secondary focus:outline-none focus:ring-2 focus:ring-ring w-36 flex-shrink-0"
           >
             <option value="all">All sprints</option>

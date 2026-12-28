@@ -142,6 +142,7 @@ export interface TaskFilters {
   label_ids?: string[];
   assignee_ids?: string[];
   milestone_id?: string;
+  sprint_id?: string;
   due_date_from?: string;
   due_date_to?: string;
   status?: string;
@@ -414,8 +415,50 @@ export interface ImportJob {
   format: string;
   tasks_created: number | null;
   error_message: string | null;
+  report: ImportReport | { errors: string[] } | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface ImportCounts {
+  create: number;
+  match: number;
+  conflict: number;
+  ambiguous: number;
+}
+
+export type ImportRecordType = 'status' | 'milestone' | 'sprint' | 'task';
+
+export interface ImportConflict {
+  type: ImportRecordType;
+  existing_id: string;
+  name: string;
+  fields: Record<string, { existing: unknown; source: unknown }>;
+}
+
+export interface ImportAmbiguity {
+  type: ImportRecordType;
+  source: string;
+  candidate_ids: string[];
+}
+
+/** Reconciliation report returned by a dry-run import and stored on completed import jobs. */
+export interface ImportReport {
+  dry_run: boolean;
+  project: { id: string; name: string };
+  source: Record<'statuses' | 'milestones' | 'sprints' | 'tasks', number>;
+  summary: Record<'statuses' | 'milestones' | 'sprints' | 'tasks', ImportCounts>;
+  linked: Record<'milestones' | 'sprints' | 'tasks', number>;
+  conflicts: ImportConflict[];
+  ambiguous: ImportAmbiguity[];
+  blocking: boolean;
+  applied?: {
+    statuses_created: number;
+    milestones_created: number;
+    sprints_created: number;
+    tasks_created: number;
+    records_linked: number;
+  };
 }
 
 // ── Two-factor authentication ─────────────────────────────────────────────────

@@ -8,6 +8,7 @@ function buildQueryString(filters: TaskFilters): string {
   filters.label_ids?.forEach((id) => p.append('label_ids[]', id));
   filters.assignee_ids?.forEach((id) => p.append('assignee_ids[]', id));
   if (filters.milestone_id) p.set('milestone_id', filters.milestone_id);
+  if (filters.sprint_id) p.set('sprint_id', filters.sprint_id);
   if (filters.due_date_from) p.set('due_date_from', filters.due_date_from);
   if (filters.due_date_to) p.set('due_date_to', filters.due_date_to);
   if (filters.status) p.set('status', filters.status);
@@ -33,6 +34,7 @@ export function useTasks(
   const labelIdsKey    = (filters.label_ids ?? []).join(',');
   const assigneeIdsKey = (filters.assignee_ids ?? []).join(',');
   const milestoneKey   = filters.milestone_id ?? '';
+  const sprintKey      = filters.sprint_id ?? '';
   const dueDateFromKey = filters.due_date_from ?? '';
   const dueDateToKey   = filters.due_date_to ?? '';
   const statusKey      = filters.status ?? '';
@@ -45,7 +47,7 @@ export function useTasks(
   const queryStr = useMemo(
     () => buildQueryString(filters),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [labelIdsKey, assigneeIdsKey, milestoneKey, dueDateFromKey, dueDateToKey, statusKey, hasSubtasksKey, isOverdueKey, watcherKey, sortByKey, sortDirKey],
+    [labelIdsKey, assigneeIdsKey, milestoneKey, sprintKey, dueDateFromKey, dueDateToKey, statusKey, hasSubtasksKey, isOverdueKey, watcherKey, sortByKey, sortDirKey],
   );
 
   const fetchTasks = useCallback(() => {

@@ -83,6 +83,11 @@ export default function FilterBar({ workspaceId, projectId, filters, onChange }:
     [filters, onChange],
   );
 
+  // Local calendar date (not UTC), so "Today" matches the user's day.
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const isToday = filters.due_date_from === today && filters.due_date_to === today;
+
   const toggleArrayItem = (key: 'label_ids' | 'assignee_ids', value: string) => {
     const current = filters[key] ?? [];
     const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
@@ -320,6 +325,16 @@ export default function FilterBar({ workspaceId, projectId, filters, onChange }:
         </Dropdown>
 
         {/* Quick toggles */}
+        <button
+          type="button"
+          aria-pressed={isToday}
+          onClick={() => set(isToday
+            ? { due_date_from: undefined, due_date_to: undefined }
+            : { due_date_from: today, due_date_to: today })}
+          className={`${isToday ? btnActive : btnBase} inline-flex items-center gap-1.5 text-xs font-medium border rounded px-2.5 py-1.5 transition-colors`}
+        >
+          Today
+        </button>
         <button
           type="button"
           onClick={() => set({ is_overdue: filters.is_overdue ? undefined : true })}
