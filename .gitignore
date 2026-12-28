@@ -42,3 +42,6 @@ next-env.d.ts
 
 # internal planning docs — not meant for the public repo
 /docs/planning/
+
+# Playwright output
+/e2e/.out/
