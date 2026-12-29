@@ -140,7 +140,7 @@ Open [http://localhost:3000](http://localhost:3000).
 2. Copy App Key + Cluster into `.env.local` (frontend) and `PUSHER_APP_ID/KEY/SECRET/CLUSTER` into the backend `.env`.
 3. Without Pusher credentials the app works fine — the Kanban board refreshes automatically every 30 seconds.
 
-In production (Vercel), set `NEXT_PUBLIC_API_URL=https://devboard-backend-50cx.onrender.com/api`.
+In production (Vercel), set `NEXT_PUBLIC_API_URL=https://devboard-api-ay98.onrender.com/api`.
 
 ---
 
@@ -155,11 +155,13 @@ vercel
 ```
 
 Or connect the GitHub repo to Vercel and set:
-- `NEXT_PUBLIC_API_URL` → `https://devboard-backend-50cx.onrender.com/api`
+- `NEXT_PUBLIC_API_URL` → `https://devboard-api-ay98.onrender.com/api`
 - `NEXT_PUBLIC_PUSHER_KEY` → your Pusher app key (optional)
 - `NEXT_PUBLIC_PUSHER_CLUSTER` → your Pusher cluster (e.g. `ap2`)
 
 Vercel will run `npm run build` automatically on every push to `main`.
+
+Production: https://devboard.fayajnakib.com (primary) and https://dev-board-frontend.vercel.app. Hosting, DNS, environment variables and rollback: see [DevBoard_backend/docs/INFRASTRUCTURE.md](https://github.com/Fayaj-Nakib/DevBoard_backend/blob/main/docs/INFRASTRUCTURE.md).
 
 ---
 
