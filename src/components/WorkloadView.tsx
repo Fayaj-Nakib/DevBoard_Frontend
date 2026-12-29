@@ -175,7 +175,7 @@ export default function WorkloadView({ workspaceId, projectId, onTaskClick }: Pr
                           {t.due_date && (
                             <span className={cn(
                               'flex-shrink-0',
-                              isOverdue(t.due_date) ? 'text-destructive' : 'text-foreground-tertiary',
+                              isOverdue(t.due_date, t.status) ? 'text-destructive' : 'text-foreground-tertiary',
                             )}>
                               {format(parseISO(t.due_date), 'MMM d')}
                             </span>

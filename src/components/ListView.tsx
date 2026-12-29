@@ -181,6 +181,7 @@ export default function ListView({
           <tr className="border-b border-border">
             <th className="w-8 px-3 py-2 text-left">
               <Checkbox
+                aria-label="Select all tasks"
                 checked={allSelected}
                 onCheckedChange={(v) => toggleSelectAll(v as boolean)}
               />
@@ -250,6 +251,7 @@ export default function ListView({
                         onClick={(e) => { e.stopPropagation(); onSelectTask(task.id); }}
                       >
                         <Checkbox
+                          aria-label={`Select ${task.title}`}
                           checked={isSelected}
                           onCheckedChange={() => onSelectTask(task.id)}
                         />
@@ -293,7 +295,7 @@ export default function ListView({
                       <td className="px-3 py-2">
                         <span className={cn(
                           'text-xs',
-                          task.due_date && isOverdue(task.due_date) ? 'text-destructive font-medium' : 'text-foreground-tertiary',
+                          isOverdue(task.due_date, task.status) ? 'text-destructive font-medium' : 'text-foreground-tertiary',
                         )}>
                           {task.due_date ? format(parseDate(task.due_date), 'MMM d') : '—'}
                         </span>

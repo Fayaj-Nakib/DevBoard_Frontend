@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import api from '@/lib/api';
+import { localDateString } from '@/lib/utils';
 import type { TimeLog, TaskTimeSummary } from '@/types';
 
 interface Props {
@@ -29,7 +30,7 @@ export default function TimeTracker({ taskId, currentUserId }: Props) {
   const [summary, setSummary] = useState<TaskTimeSummary | null>(null);
   const [activeTimer, setActiveTimer] = useState<TimeLog | null>(null);
   const [showManual, setShowManual] = useState(false);
-  const [manualForm, setManualForm] = useState({ hours: '', minutes: '', note: '', date: new Date().toISOString().split('T')[0] });
+  const [manualForm, setManualForm] = useState({ hours: '', minutes: '', note: '', date: localDateString() });
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editNote, setEditNote] = useState('');
@@ -94,7 +95,7 @@ export default function TimeTracker({ taskId, currentUserId }: Props) {
         started_at: manualForm.date,
         note: manualForm.note || null,
       });
-      setManualForm({ hours: '', minutes: '', note: '', date: new Date().toISOString().split('T')[0] });
+      setManualForm({ hours: '', minutes: '', note: '', date: localDateString() });
       setShowManual(false);
       fetchLogs();
     } finally {

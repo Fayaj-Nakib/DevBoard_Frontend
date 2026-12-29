@@ -15,7 +15,7 @@ import api from '@/lib/api';
 import {
   cn, getStatusColor, initials, avatarBg, isOverdue, formatRelativeTime, parseDate,
 } from '@/lib/utils';
-import { Sheet, SheetContent } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -80,8 +80,8 @@ function MemberAvatar({
 }: { name: string; id: string; size?: 'sm' | 'md' }) {
   const dim = size === 'sm' ? 'w-5 h-5 text-[9px]' : 'w-7 h-7 text-[10px]';
   return (
-    <Avatar className={cn(dim, avatarBg(id))}>
-      <AvatarFallback className={dim}>{initials(name)}</AvatarFallback>
+    <Avatar className={dim}>
+      <AvatarFallback className={cn(dim, 'text-white', avatarBg(id))}>{initials(name)}</AvatarFallback>
     </Avatar>
   );
 }
@@ -335,8 +335,10 @@ export default function TaskDetailModal({
         <SheetContent
           side="right"
           showCloseButton={false}
-          className="w-full sm:max-w-[640px] p-0 flex flex-col gap-0 overflow-hidden"
+          className="data-[side=right]:w-full data-[side=right]:sm:max-w-[720px] p-0 flex flex-col gap-0 overflow-hidden"
         >
+          <SheetTitle className="sr-only">Loading task</SheetTitle>
+          <SheetDescription className="sr-only">Task details are loading.</SheetDescription>
           <div className="flex-1 flex items-center justify-center">
             <div className="text-sm text-foreground-tertiary animate-pulse">Loading…</div>
           </div>
@@ -353,8 +355,10 @@ export default function TaskDetailModal({
       <SheetContent
         side="right"
         showCloseButton={false}
-        className="w-full sm:max-w-[640px] p-0 flex flex-col gap-0 overflow-hidden"
+        className="data-[side=right]:w-full data-[side=right]:sm:max-w-[720px] p-0 flex flex-col gap-0 overflow-hidden"
       >
+        <SheetTitle className="sr-only">{task.title || 'Task details'}</SheetTitle>
+        <SheetDescription className="sr-only">Task details, sub-tasks, comments and activity.</SheetDescription>
 
         {/* ── Header ─────────────────────────────────────────────────────── */}
         <div className="h-12 px-5 border-b border-border bg-background flex items-center justify-between flex-shrink-0">
@@ -383,6 +387,7 @@ export default function TaskDetailModal({
               size="icon"
               className="h-7 w-7"
               title="Open full page"
+              aria-label="Open full page"
               onClick={() => window.open(window.location.href, '_blank')}
             >
               <ArrowUpRight className="w-3.5 h-3.5" />
@@ -393,6 +398,7 @@ export default function TaskDetailModal({
               size="icon"
               className="h-7 w-7"
               title="Copy link"
+              aria-label="Copy link"
               onClick={() => {
                 void navigator.clipboard.writeText(window.location.href);
                 toast.success('Link copied');
@@ -444,6 +450,8 @@ export default function TaskDetailModal({
               variant="ghost"
               size="icon"
               className="h-7 w-7"
+              aria-label="Close task"
+              title="Close"
               onClick={onClose}
             >
               <X className="w-3.5 h-3.5" />
@@ -621,7 +629,7 @@ export default function TaskDetailModal({
               <PopoverTrigger
                 className={cn(
                   'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs transition-colors cursor-pointer outline-none',
-                  task.due_date && isOverdue(task.due_date)
+                  isOverdue(task.due_date, task.status)
                     ? 'bg-destructive-subtle text-destructive'
                     : 'bg-muted hover:bg-accent text-foreground-secondary',
                 )}
@@ -739,7 +747,7 @@ export default function TaskDetailModal({
               <MetaField label="Due date">
                 <span className={cn(
                   'text-sm',
-                  task.due_date && isOverdue(task.due_date) ? 'text-destructive' : 'text-foreground',
+                  isOverdue(task.due_date, task.status) ? 'text-destructive' : 'text-foreground',
                 )}>
                   {task.due_date
                     ? format(parseDate(task.due_date), 'MMM d, yyyy')
@@ -760,8 +768,8 @@ export default function TaskDetailModal({
               <MetaField label="Planned time">
                 <Popover>
                   <PopoverTrigger
-                    aria-label="Edit planned minutes"
                     className="text-sm text-foreground hover:bg-accent/50 rounded px-1.5 py-0.5 -ml-1.5 transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <span className="sr-only">Planned time: </span>
                     {task.planned_minutes ? `${task.planned_minutes} min` : <span className="text-foreground-tertiary">None</span>}
                     {task.total_logged_minutes ? (
                       <span className="ml-1.5 text-xs text-foreground-tertiary">· {task.total_logged_minutes} logged</span>
@@ -790,7 +798,8 @@ export default function TaskDetailModal({
               {/* Story points */}
               <MetaField label="Story points">
                 <Popover>
-                  <PopoverTrigger aria-label="Edit story points" className="text-sm text-foreground hover:bg-accent/50 rounded px-1.5 py-0.5 -ml-1.5 transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <PopoverTrigger className="text-sm text-foreground hover:bg-accent/50 rounded px-1.5 py-0.5 -ml-1.5 transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <span className="sr-only">Story points: </span>
                     {task.estimate ?? <span className="text-foreground-tertiary">None</span>}
                   </PopoverTrigger>
                   <PopoverContent className="w-32 p-2">
@@ -991,7 +1000,7 @@ export default function TaskDetailModal({
                   {st.due_date && (
                     <span className={cn(
                       'text-xs opacity-0 group-hover:opacity-100 transition-opacity',
-                      isOverdue(st.due_date) ? 'text-destructive' : 'text-foreground-tertiary',
+                      isOverdue(st.due_date, st.status) ? 'text-destructive' : 'text-foreground-tertiary',
                     )}>
                       {format(parseDate(st.due_date), 'MMM d')}
                     </span>
@@ -1130,8 +1139,8 @@ export default function TaskDetailModal({
                 {/* Compose */}
                 <div className="flex gap-3 mb-5">
                   {user && (
-                    <Avatar size="sm" className={cn('flex-shrink-0 mt-0.5', avatarBg(user.id))}>
-                      <AvatarFallback className="text-[10px] text-white">
+                    <Avatar size="sm" className="flex-shrink-0 mt-0.5">
+                      <AvatarFallback className={cn('text-[10px] text-white', avatarBg(user.id))}>
                         {initials(user.name ?? user.email)}
                       </AvatarFallback>
                     </Avatar>
@@ -1174,8 +1183,8 @@ export default function TaskDetailModal({
                 <div className="space-y-4">
                   {comments.map((c: Comment) => (
                     <div key={c.id} className="flex gap-3 group animate-fade-in">
-                      <Avatar size="sm" className={cn('flex-shrink-0', avatarBg(c.user.id))}>
-                        <AvatarFallback className="text-[10px] text-white">
+                      <Avatar size="sm" className="flex-shrink-0">
+                        <AvatarFallback className={cn('text-[10px] text-white', avatarBg(c.user.id))}>
                           {initials(c.user.name)}
                         </AvatarFallback>
                       </Avatar>
@@ -1225,8 +1234,8 @@ export default function TaskDetailModal({
                 <div className="space-y-3">
                   {activity.map((log: ActivityEntry) => (
                     <div key={log.id} className="flex gap-3 text-sm">
-                      <Avatar size="sm" className={cn('flex-shrink-0 mt-0.5', log.actor ? avatarBg(log.actor.id) : 'bg-muted')}>
-                        <AvatarFallback className="text-[9px] text-white">
+                      <Avatar size="sm" className="flex-shrink-0 mt-0.5">
+                        <AvatarFallback className={cn('text-[9px]', log.actor ? cn('text-white', avatarBg(log.actor.id)) : 'bg-muted text-foreground-secondary')}>
                           {log.actor ? initials(log.actor.name) : '?'}
                         </AvatarFallback>
                       </Avatar>

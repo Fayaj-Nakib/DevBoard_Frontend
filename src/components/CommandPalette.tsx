@@ -106,6 +106,7 @@ export default function CommandPalette({ workspaceId, onClose, onTaskClick }: Pr
       title="Search"
       description="Search tasks, projects, and members"
       className="max-w-xl"
+      shouldFilter={false}
     >
       <CommandInput
         placeholder="Search tasks, projects, members…"

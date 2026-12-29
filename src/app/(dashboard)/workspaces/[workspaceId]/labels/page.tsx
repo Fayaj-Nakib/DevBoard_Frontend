@@ -225,11 +225,12 @@ export default function LabelsPage() {
                   <span className="text-xs text-foreground-muted font-mono flex-shrink-0">
                     {label.color}
                   </span>
-                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
+                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 max-md:opacity-100 transition-opacity flex-shrink-0">
                     <Button
                       size="sm"
                       variant="ghost"
                       className="h-7 px-2 text-xs"
+                      aria-label={`Edit label ${label.name}`}
                       onClick={() => startEdit(label)}
                     >
                       Edit
@@ -238,6 +239,8 @@ export default function LabelsPage() {
                       size="icon"
                       variant="ghost"
                       className="h-7 w-7 text-foreground-tertiary hover:text-destructive"
+                      aria-label={`Delete label ${label.name}`}
+                      title="Delete label"
                       onClick={() => deleteLabel(label.id)}
                     >
                       <X className="w-3.5 h-3.5" />

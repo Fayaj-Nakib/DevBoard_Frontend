@@ -393,6 +393,10 @@ function ProjectPageInner() {
               <MoreHorizontal className="w-4 h-4" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-44">
+              <DropdownMenuItem className="sm:hidden" onClick={() => setShowSprints(true)}>
+                <Zap className="w-4 h-4" />
+                Sprints
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => router.push(`/workspaces/${workspaceId}/projects/${projectId}/settings`)}>
                 <Settings className="w-4 h-4" />
                 Settings
@@ -412,7 +416,7 @@ function ProjectPageInner() {
       </div>
 
       {/* ── Layer 2: View toolbar ─────────────────────────────────────────── */}
-      <div className="h-11 bg-background border-b border-border px-4 flex items-center gap-2 sticky top-14 z-20 flex-shrink-0">
+      <div className="min-h-11 py-1.5 bg-background border-b border-border px-3 sm:px-4 flex flex-wrap items-center gap-2 sticky top-14 z-20 flex-shrink-0">
         {/* View switcher tabs */}
         <div className="flex items-center gap-0.5 bg-muted/50 rounded-md p-0.5 flex-shrink-0">
           {VIEWS.map((v) => (
@@ -435,7 +439,7 @@ function ProjectPageInner() {
           ))}
         </div>
 
-        <div className="w-px h-5 bg-border flex-shrink-0" />
+        <div className="hidden sm:block w-px h-5 bg-border flex-shrink-0" />
 
         {/* Filters */}
         <Button
@@ -513,7 +517,7 @@ function ProjectPageInner() {
             className={cn(
               'h-7 pl-7 pr-3 text-xs bg-muted rounded-md border border-transparent',
               'focus:outline-none focus:border-border-strong focus:bg-background',
-              'transition-all duration-150 w-28 focus:w-48',
+              'transition-all duration-150 w-28 focus:w-40 sm:focus:w-48',
               'placeholder:text-foreground-tertiary text-foreground',
             )}
           />

@@ -242,7 +242,7 @@ function TaskCard({
   const doneSubs = subtasks.filter((s) => s.status === 'done').length;
   const hasSubs = subtasks.length > 0;
   const due = task.due_date;
-  const overdue = due ? isOverdue(due) && task.status !== 'done' : false;
+  const overdue = isOverdue(due, task.status);
 
   const card = (
     <div
