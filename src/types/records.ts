@@ -16,6 +16,8 @@ export interface FieldConfig {
   options?: FieldOption[];
   currency?: string;
   period?: 'year' | 'month' | 'hour';
+  /** Date fields: listed on the dashboard's "Follow-ups & deadlines" card. */
+  dashboard?: boolean;
 }
 
 export interface RecordField {
@@ -37,6 +39,10 @@ export interface RecordType {
   slug: string;
   icon: string | null;
   title_field_key: string;
+  /** Up to three text fields joined into each row's title ("Company · Role"); empty: the title field alone. */
+  title_fields?: string[];
+  /** The project "Create task" files tasks in (made on first use). */
+  default_project_id?: string | null;
   dedup_fields: string[];
   template_key: string | null;
   position: number;
@@ -107,3 +113,61 @@ export interface RecordPage {
 }
 
 export type WorkspaceRole = 'owner' | 'admin' | 'member' | 'guest';
+
+/* ── M5: templates, links, dashboard deadlines ─────────────────────────── */
+
+export interface RecordTemplate {
+  key: string;
+  name: string;
+  description: string;
+  icon: string;
+  version: number;
+  field_count: number;
+  view_names: string[];
+  installed: { id: string; slug: string; archived: boolean } | null;
+}
+
+export interface RecordSummary {
+  id: string;
+  title: string;
+  archived: boolean;
+  record_type: { id: string; slug: string; name: string; icon: string | null } | null;
+}
+
+export interface LinkedTask {
+  id: string;
+  title: string;
+  status: string;
+  done: boolean;
+  due_date: string | null;
+  project_id: string;
+  project_name: string | null;
+  assignees: { id: string; name: string }[];
+}
+
+export type TaskLink =
+  | { link_id: string; relation: string; private: true }
+  | { link_id: string; relation: string; private: false; task: LinkedTask };
+
+export interface RecordLinkList {
+  tasks: TaskLink[];
+  records: { link_id: string; relation: string; direction: 'outgoing' | 'incoming'; record: RecordSummary }[];
+}
+
+export interface TaskRecordLinks {
+  records: { link_id: string; relation: string; record: RecordSummary }[];
+  private_count: number;
+}
+
+export interface DeadlineItem {
+  record_id: string;
+  title: string;
+  record_type: { id: string; slug: string; name: string; icon: string | null };
+  field_key: string;
+  field_label: string;
+  date: string;
+  overdue: boolean;
+  days: number;
+}
+
+export interface DeadlineCard { items: DeadlineItem[]; total: number; days: number; today: string }

@@ -22,6 +22,7 @@ import { RecordDrawer } from '@/components/trackers/RecordDrawer';
 import { ColumnsMenu, FilterMenu, SortMenu } from '@/components/trackers/TableControls';
 import { ViewSwitcher } from '@/components/trackers/ViewSwitcher';
 import { TrackerIcon } from '@/components/trackers/TrackerIcon';
+import { offerSuggestions, workflowSuggestions } from '@/lib/workflow';
 
 const PER_PAGE = 50;
 const DENSITY_KEY = 'devboard:tracker-density';
@@ -263,6 +264,9 @@ export function TrackerView({ workspaceId, slug }: { workspaceId: string; slug: 
         }),
       } : p));
       if (opts.undo) {
+        offerSuggestions(workflowSuggestions(workspaceId, type, row.values, data), (r) => {
+          if (r) { rowVersions.current.set(r.id, r.version); replaceRow(r); }
+        });
         toast.success(`Saved ${col?.label ?? key}`, {
           duration: 5000,
           action: { label: 'Undo', onClick: () => void saveCell(data, key, before, { undo: false }) },

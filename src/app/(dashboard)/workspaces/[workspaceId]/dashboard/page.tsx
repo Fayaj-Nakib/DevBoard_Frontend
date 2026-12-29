@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { PriorityBadge } from '@/components/ui/priority-badge';
 import type { DashboardSummary, DashboardTask } from '@/types';
+import { DeadlinesCard } from '@/components/trackers/DeadlinesCard';
 
 /* ─── Types ─────────────────────────────────────────────────────────────────── */
 interface DashProject {
@@ -633,6 +634,8 @@ export default function DashboardPage() {
               )}
             </div>
           )}
+
+          <DeadlinesCard workspaceId={workspaceId} onViewAll={() => router.push(`/workspaces/${workspaceId}/trackers`)} />
 
           {(summary?.in_progress.length ?? 0) > 0 && (
             <div>

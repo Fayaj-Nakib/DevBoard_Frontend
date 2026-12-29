@@ -54,9 +54,9 @@ const OPS: Record<FieldType, string[]> = {
   number: ['eq', 'ne', 'lt', 'lte', 'gt', 'gte', 'between'],
   money: ['eq', 'lt', 'lte', 'gt', 'gte', 'between', 'currency_is'],
   money_range: ['overlaps', 'min_gte', 'max_lte', 'currency_is'],
-  date: ['on', 'before', 'after', 'between', 'within_next_days', 'past_due'],
+  date: ['on', 'before', 'after', 'between', 'within_next_days', 'within_last_days', 'past_due'],
   select: ['is', 'is_not', 'is_any_of', 'is_none_of'],
-  multi_select: ['has_any', 'has_all', 'has_none'],
+  multi_select: ['has_any', 'has_all', 'has_none', 'not_superset_of_field'],
   checkbox: ['is_true', 'is_false'],
 };
 
@@ -68,9 +68,9 @@ export const OP_LABELS: Record<string, string> = {
   contains: 'contains', not_contains: 'does not contain', equals: 'is exactly',
   eq: '=', ne: '≠', lt: '<', lte: '≤', gt: '>', gte: '≥', between: 'is between',
   currency_is: 'currency is', overlaps: 'overlaps', min_gte: 'minimum ≥', max_lte: 'maximum ≤',
-  on: 'is on', before: 'is before', after: 'is after', within_next_days: 'is within the next',
+  on: 'is on', before: 'is before', after: 'is after', within_next_days: 'is within the next', within_last_days: 'is within the last',
   past_due: 'is past due', is: 'is', is_not: 'is not', is_any_of: 'is any of', is_none_of: 'is none of',
-  has_any: 'has any of', has_all: 'has all of', has_none: 'has none of',
+  has_any: 'has any of', has_all: 'has all of', has_none: 'has none of', not_superset_of_field: 'is missing some of',
   is_true: 'is checked', is_false: 'is not checked', is_empty: 'is empty', not_empty: 'is not empty',
 };
 

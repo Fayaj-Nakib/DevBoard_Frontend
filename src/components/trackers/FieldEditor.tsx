@@ -30,6 +30,7 @@ const schema = z.object({
   options: z.array(optionSchema).max(200),
   currency: z.string().trim().regex(/^[A-Za-z]{3}$/, 'Use a 3-letter ISO code, e.g. BDT.'),
   period: z.enum(['', 'year', 'month', 'hour']),
+  dashboard: z.boolean(),
 }).superRefine((v, ctx) => {
   if ((v.type === 'select' || v.type === 'multi_select') && v.options.filter((o) => !o.archived).length === 0) {
     ctx.addIssue({ code: 'custom', path: ['options'], message: 'Add at least one option.' });
@@ -61,11 +62,13 @@ export function FieldEditor({ base, field, isTitle, onClose, onSaved }: {
       })),
       currency: field?.config.currency ?? DEFAULT_CURRENCY,
       period: field?.config.period ?? '',
+      dashboard: !!field?.config.dashboard,
     },
   });
   const { fields: options, append, update } = useFieldArray({ control, name: 'options' });
   const type = useWatch({ control, name: 'type' });
   const required = useWatch({ control, name: 'required' });
+  const dashboard = useWatch({ control, name: 'dashboard' });
   const optionValues = useWatch({ control, name: 'options' });
 
   const submit = handleSubmit(async (v) => {
@@ -73,7 +76,7 @@ export function FieldEditor({ base, field, isTitle, onClose, onSaved }: {
       ? { options: v.options.map((o) => ({ ...(o.id ? { id: o.id } : {}), label: o.label, color: o.color, group: o.group, archived: o.archived })) }
       : usesMoney(v.type)
         ? { currency: v.currency.toUpperCase(), ...(v.period ? { period: v.period } : {}) }
-        : {};
+        : v.type === 'date' && v.dashboard ? { dashboard: true } : {};
     try {
       if (editing) await api.patch(`${base}/fields/${field.id}`, { label: v.label, required: v.required, config });
       else await api.post(`${base}/fields`, { label: v.label, type: v.type, required: v.required, config });
@@ -116,6 +119,13 @@ export function FieldEditor({ base, field, isTitle, onClose, onSaved }: {
             <label className="flex items-center gap-2 text-sm">
               <Checkbox checked={required} onCheckedChange={(c) => setValue('required', Boolean(c))} />
               Required: a row can’t be saved without it
+            </label>
+          )}
+
+          {type === 'date' && (
+            <label className="flex items-center gap-2 text-sm">
+              <Checkbox checked={dashboard} onCheckedChange={(c) => setValue('dashboard', Boolean(c))} />
+              Show on the dashboard when it is due or overdue
             </label>
           )}
 

@@ -28,7 +28,7 @@ function defaultValue(col: Column, op: string): unknown {
   if (VALUELESS.has(op)) return undefined;
   if (PAIR_OPS.has(op)) return ['', ''];
   if (LIST_OPS.has(op)) return [];
-  if (op === 'within_next_days') return 7;
+  if (op === 'within_next_days' || op === 'within_last_days') return op === 'within_next_days' ? 7 : 30;
   if (op === 'currency_is') return col.field?.config.currency ?? 'BDT';
   return '';
 }
@@ -79,7 +79,7 @@ export function FilterMenu({ type, filters, onChange }: { type: RecordType; filt
                         onChange={(e) => update(i, { ...rule, op: e.target.value, value: defaultValue(col, e.target.value) })}>
                   {ops.map((o) => <option key={o} value={o}>{OP_LABELS[o] ?? o}</option>)}
                 </select>
-                <RuleValue col={col} rule={rule} index={i} onChange={(value) => update(i, { ...rule, value })} />
+                <RuleValue type={type} col={col} rule={rule} index={i} onChange={(value) => update(i, { ...rule, value })} />
                 <button type="button" aria-label={`Remove rule ${i + 1}`}
                         onClick={() => onChange({ ...filters, rules: filters.rules.filter((_, j) => j !== i) })}
                         className="ml-auto flex h-8 w-8 items-center justify-center rounded-md text-foreground-muted hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -106,12 +106,24 @@ export function FilterMenu({ type, filters, onChange }: { type: RecordType; filt
   );
 }
 
-function RuleValue({ col, rule, index, onChange }: { col: Column; rule: FilterRule; index: number; onChange: (v: unknown) => void }) {
+function RuleValue({ type, col, rule, index, onChange }: { type: RecordType; col: Column; rule: FilterRule; index: number; onChange: (v: unknown) => void }) {
   const label = `Rule ${index + 1} value`;
   if (VALUELESS.has(rule.op)) return null;
   const inputType = col.type === 'date' ? 'date' : (col.type === 'number' || col.type === 'money' || col.type === 'money_range') ? 'number' : 'text';
 
-  if (rule.op === 'within_next_days') {
+  if (rule.op === 'not_superset_of_field') {
+    // Another multi select whose options all exist here (e.g. "Documents ready" vs "Documents required").
+    const mine = new Set(optionsOf(col.field).map((o) => o.id));
+    const others = allColumns(type).filter((c) => c.type === 'multi_select' && c.key !== col.key
+      && optionsOf(c.field).every((o) => mine.has(o.id)));
+    return (
+      <select aria-label={label} className={cn(selectCls, 'w-48')} value={String(rule.value ?? '')} onChange={(e) => onChange(e.target.value)}>
+        <option value="">Choose a column…</option>
+        {others.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+      </select>
+    );
+  }
+  if (rule.op === 'within_next_days' || rule.op === 'within_last_days') {
     return (
       <span className="flex items-center gap-1 text-sm">
         <Input aria-label={label} type="number" min={0} max={3650} className="h-8 w-20" value={String(rule.value ?? '')}
