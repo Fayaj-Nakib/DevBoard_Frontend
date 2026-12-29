@@ -109,7 +109,7 @@ export default function WorkspacesPage() {
               className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent transition-colors outline-none"
             >
               <span aria-hidden="true"><UserAvatar name={user?.name ?? '?'} id={user?.id} size="sm" /></span>
-              <span className="hidden md:block text-sm font-medium text-foreground max-w-[100px] truncate">
+              <span className="hidden md:block text-sm font-medium text-foreground max-w-[180px] truncate" title={user?.name}>
                 {user?.name}
               </span>
               <span className="sr-only">account menu</span>

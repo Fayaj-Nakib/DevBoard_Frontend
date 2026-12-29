@@ -4,13 +4,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { format, isToday, isTomorrow, parseISO } from 'date-fns';
 import {
-  CheckSquare, AlertCircle, CheckCircle2, Clock,
+  ListTodo, AlertCircle, CheckCircle2, Clock, CalendarCheck,
   Plus, Calendar, MoreHorizontal, LayoutGrid, ChevronDown,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import api from '@/lib/api';
 import { cn, formatRelativeTime, getPriorityColor, isOverdue } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -167,11 +167,13 @@ function TaskRow({
   task,
   projectName,
   projectColor: pColor,
+  showProject,
   onToggle,
 }: {
   task: DashTask;
   projectName: string;
   projectColor: string;
+  showProject: boolean;
   onToggle: (id: string) => void;
 }) {
   const done = task.status === 'done';
@@ -188,9 +190,9 @@ function TaskRow({
         aria-label={done ? `Mark “${task.title}” as not done` : `Mark “${task.title}” as done`}
       />
       <span className={cn(
-        'flex-1 text-sm font-medium transition-all duration-300 truncate',
+        'flex-1 min-w-0 text-sm font-medium transition-all duration-300 truncate',
         done && 'line-through text-foreground-tertiary',
-      )}>
+      )} title={task.title}>
         {task.title}
       </span>
 
@@ -200,19 +202,21 @@ function TaskRow({
         </span>
       ) : null}
       {rescheduled && (
-        <span className="hidden sm:inline text-[10px] px-1.5 py-0.5 rounded bg-warning-subtle text-foreground flex-shrink-0"
+        <span className="hidden sm:inline text-xs px-1.5 py-0.5 rounded bg-warning-subtle text-foreground flex-shrink-0"
           title={`Originally due ${format(parseISO(task.original_due_date!), 'MMM d')}`}>
           moved
         </span>
       )}
 
-      {/* Project badge */}
-      <span className="hidden sm:flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-muted text-xs text-foreground-secondary flex-shrink-0">
-        <svg width="6" height="6" aria-hidden="true">
-          <circle cx="3" cy="3" r="3" fill={pColor} />
-        </svg>
-        <span className="truncate max-w-[80px]">{projectName}</span>
-      </span>
+      {/* Project, only when the workspace has more than one */}
+      {showProject && (
+        <span className="hidden sm:flex items-center gap-1.5 text-xs text-foreground-tertiary flex-shrink-0" title={projectName}>
+          <svg width="6" height="6" aria-hidden="true">
+            <circle cx="3" cy="3" r="3" fill={pColor} />
+          </svg>
+          <span className="truncate max-w-[110px]">{projectName}</span>
+        </span>
+      )}
 
       {/* Due date (visible on hover) */}
       {task.due_date && (
@@ -470,6 +474,7 @@ export default function DashboardPage() {
           task={t}
           projectName={t.project?.name ?? projectMap[t.project_id]?.name ?? 'Unknown'}
           projectColor={projectColor(t.project_id)}
+          showProject={projects.length > 1}
           onToggle={() => handleToggle(t)}
         />
       ))}
@@ -486,19 +491,21 @@ export default function DashboardPage() {
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">
             {mounted ? `${greeting()}, ${user?.name?.split(' ')[0] ?? ''}` : ''}
           </h1>
-          <p className="text-sm text-foreground-tertiary mt-1">
-            {mounted ? format(new Date(), 'EEEE, MMMM d') : ''}
-          </p>
+          <div className="flex flex-wrap items-center gap-3 mt-1">
+            <p className="text-sm text-foreground-tertiary">
+              {mounted ? format(new Date(), 'EEEE, MMMM d') : ''}
+            </p>
+            <div role="group" aria-label="Whose work to show" className="flex rounded-md border border-border p-0.5 text-xs">
+                {(['mine', 'all'] as const).map((s) => (
+                  <button key={s} type="button" aria-pressed={scope === s} onClick={() => setScope(s)}
+                    className={cn('px-2.5 py-1 rounded', scope === s ? 'bg-muted text-foreground font-medium' : 'text-foreground-secondary hover:text-foreground')}>
+                    {s === 'mine' ? 'My work' : 'Everyone'}
+                  </button>
+                ))}
+              </div>
+          </div>
         </div>
         <div className="flex flex-wrap gap-2 min-w-0 max-w-full">
-          <div role="group" aria-label="Whose work to show" className="flex rounded-md border border-border p-0.5 text-xs">
-            {(['mine', 'all'] as const).map((s) => (
-              <button key={s} type="button" aria-pressed={scope === s} onClick={() => setScope(s)}
-                className={cn('px-2.5 py-1 rounded', scope === s ? 'bg-muted text-foreground font-medium' : 'text-foreground-secondary hover:text-foreground')}>
-                {s === 'mine' ? 'My work' : 'Everyone'}
-              </button>
-            ))}
-          </div>
           {projects.length === 1 ? (
             <Button variant="outline" size="sm" onClick={() => newTaskIn(projects[0].id)}>
               <Plus className="w-4 h-4 mr-1.5" />
@@ -512,10 +519,10 @@ export default function DashboardPage() {
             </Button>
           ) : (
             <DropdownMenu>
-              <DropdownMenuTrigger className="inline-flex items-center h-8 rounded-md border border-border bg-background px-3 text-sm font-medium hover:bg-accent outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                <Plus className="w-4 h-4 mr-1.5" />
+              <DropdownMenuTrigger className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+                <Plus className="w-4 h-4" />
                 New task
-                <ChevronDown className="w-3.5 h-3.5 ml-1 opacity-60" aria-hidden />
+                <ChevronDown className="w-3.5 h-3.5 opacity-60" aria-hidden />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
                 {projects.map((p) => (
@@ -543,7 +550,7 @@ export default function DashboardPage() {
       {/* ── Section 2: Stats row (all computed on the server from real data) ── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <StatCard
-          icon={CheckSquare}
+          icon={ListTodo}
           iconBg="bg-primary-subtle"
           iconColor="text-primary"
           value={c?.open ?? 0}
@@ -585,7 +592,7 @@ export default function DashboardPage() {
       </div>
 
       {/* ── Section 3: Two-column ──────────────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-10">
 
         {/* LEFT ─────────────────────────────────────────────────────────── */}
         <div className="lg:col-span-2 space-y-6">
@@ -609,16 +616,14 @@ export default function DashboardPage() {
                 ))}
               </div>
             ) : (today?.tasks.length ?? 0) === 0 ? (
-              <div className="flex flex-col items-center justify-center py-10 text-center">
-                <CheckSquare className="w-8 h-8 text-foreground-muted mb-2" aria-hidden />
-                <p className="text-sm font-medium text-foreground-secondary mb-0.5">Nothing due today</p>
-                <p className="text-xs text-foreground-tertiary mb-3">
-                  {scope === 'mine' ? 'Tasks assigned to you, or unassigned tasks you created, appear here.' : 'No open task in this workspace is due today.'}
-                </p>
-                <Button size="sm" variant="outline"
-                  onClick={() => router.push(`/workspaces/${workspaceId}/projects`)}>
-                  Browse projects
-                </Button>
+              <div className="flex items-start gap-3 px-3 py-2.5 rounded-lg border border-dashed border-border">
+                <CalendarCheck className="w-4 h-4 mt-0.5 text-foreground-muted flex-shrink-0" aria-hidden />
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-foreground-secondary">Nothing due today</p>
+                  <p className="text-xs text-foreground-tertiary">
+                    {scope === 'mine' ? 'Tasks assigned to you, or unassigned tasks you created, appear here.' : 'No open task in this workspace is due today.'}
+                  </p>
+                </div>
               </div>
             ) : renderRows(today!.tasks)}
           </div>
@@ -649,7 +654,7 @@ export default function DashboardPage() {
             <SectionHeader title="Recent activity" />
 
             {activity.length === 0 ? (
-              <p className="text-sm text-foreground-muted py-4 text-center">No recent activity.</p>
+              <p className="text-sm text-foreground-muted px-3 py-2">No recent activity.</p>
             ) : (
               <>
                 <div className="space-y-0.5">
@@ -698,7 +703,7 @@ export default function DashboardPage() {
                 {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-9 w-full rounded-lg" />)}
               </div>
             ) : projects.length === 0 ? (
-              <p className="text-sm text-foreground-muted text-center py-4">No projects yet.</p>
+              <p className="text-sm text-foreground-muted px-3 py-2">No projects yet.</p>
             ) : (
               <div className="space-y-0.5">
                 {projects.slice(0, 6).map((p) => (
@@ -713,7 +718,7 @@ export default function DashboardPage() {
             <SectionHeader title={`Next 7 days${c ? ` · ${c.due_next_7_days}` : ''}`} />
 
             {upcomingGroups.length === 0 ? (
-              <p className="text-sm text-foreground-muted text-center py-4">
+              <p className="text-sm text-foreground-muted px-3 py-2">
                 {loadingTasks ? 'Loading…' : 'Nothing due in the next 7 days.'}
               </p>
             ) : (
@@ -721,25 +726,28 @@ export default function DashboardPage() {
                 {upcomingGroups.map((group, gi) => (
                   <div key={group.label}>
                     {gi > 0 && <Separator className="my-2" />}
-                    <p className="text-xs font-medium text-foreground-tertiary uppercase tracking-wider py-1">
+                    <h3 className={cn('text-xs font-medium py-1', group.tasks[0]?.due_date ? urgencyColor(group.tasks[0].due_date) : 'text-foreground-tertiary')}>
                       {group.label}
-                    </p>
-                    {group.tasks.map((t) => {
-                      const proj = t.project ?? projectMap[t.project_id];
-                      return (
-                        <div key={t.id} className="flex items-center gap-2 py-1.5">
-                          <span className={cn('text-xs font-medium w-16 flex-shrink-0', urgencyColor(t.due_date!))}>
-                            {group.label}
-                          </span>
-                          <span className="text-sm flex-1 truncate text-foreground">{t.title}</span>
-                          {proj && (
-                            <Badge variant="secondary" className="text-[10px] flex-shrink-0">
-                              {proj.name}
-                            </Badge>
-                          )}
-                        </div>
-                      );
-                    })}
+                    </h3>
+                    <ul>
+                      {group.tasks.map((t) => {
+                        const proj = t.project ?? projectMap[t.project_id];
+                        return (
+                          <li key={t.id} className="flex items-start gap-2 py-1.5">
+                            {proj && projects.length > 1 && (
+                              <svg width="8" height="8" className="mt-1.5 flex-shrink-0" aria-hidden="true">
+                                <title>{proj.name}</title>
+                                <circle cx="4" cy="4" r="4" fill={projectColor(t.project_id)} />
+                              </svg>
+                            )}
+                            <span className="text-sm flex-1 min-w-0 line-clamp-2 break-words text-foreground" title={t.title}>
+                              {t.title}
+                              {proj && projects.length > 1 && <span className="sr-only"> ({proj.name})</span>}
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
                   </div>
                 ))}
               </div>
@@ -755,7 +763,7 @@ export default function DashboardPage() {
             All projects
           </h2>
           <DropdownMenu>
-            <DropdownMenuTrigger className="text-xs text-foreground-secondary hover:text-foreground border border-border rounded-md px-2.5 py-1 transition-colors outline-none">
+            <DropdownMenuTrigger className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'text-xs text-foreground-secondary')}>
               Sort: {sortBy === 'updated' ? 'Last updated' : sortBy === 'name' ? 'Name' : 'Most tasks'}
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-40">
