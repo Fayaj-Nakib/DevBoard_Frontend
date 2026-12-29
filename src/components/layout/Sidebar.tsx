@@ -13,7 +13,10 @@ import {
   Layers,
   BarChart3,
   Home,
+  Table2,
 } from 'lucide-react';
+import { useTrackers } from '@/hooks/useTrackers';
+import { TrackerIcon } from '@/components/trackers/TrackerIcon';
 
 interface NavItem {
   label: string;
@@ -56,6 +59,13 @@ const NAV_ITEMS: NavItem[] = [
   },
 ];
 
+const TRACKERS_ITEM: NavItem = {
+  label: 'Trackers',
+  icon: Table2,
+  href: (id) => `/workspaces/${id}/trackers`,
+  exactMatch: true,
+};
+
 interface Props {
   workspaceId: string;
   collapsed: boolean;
@@ -72,12 +82,18 @@ function NavLink({
   active,
   collapsed,
   onNavigate,
+  badge,
+  iconElement,
 }: {
   item: NavItem;
   workspaceId: string;
   active: boolean;
   collapsed: boolean;
   onNavigate?: () => void;
+  /** A count shown after the label (e.g. a tracker's live rows). */
+  badge?: number;
+  /** Rendered instead of item.icon (e.g. a tracker's own icon). */
+  iconElement?: (className: string) => React.ReactNode;
 }) {
   const href = item.href(workspaceId);
   const className = cn(
@@ -96,7 +112,7 @@ function NavLink({
         <TooltipTrigger
           render={
             <Link href={href} aria-label={item.label} aria-current={active ? 'page' : undefined} className={className}>
-              <item.icon className="flex-shrink-0 w-5 h-5" />
+              {iconElement ? iconElement('flex-shrink-0 w-5 h-5') : <item.icon className="flex-shrink-0 w-5 h-5" />}
             </Link>
           }
         />
@@ -107,14 +123,21 @@ function NavLink({
 
   return (
     <Link href={href} aria-current={active ? 'page' : undefined} className={className} onClick={onNavigate}>
-      <item.icon className="flex-shrink-0 w-4 h-4" />
+      {iconElement ? iconElement('flex-shrink-0 w-4 h-4') : <item.icon className="flex-shrink-0 w-4 h-4" />}
       <span className="truncate">{item.label}</span>
+      {badge !== undefined && (
+        <span className="ml-auto text-[11px] tabular-nums text-sidebar-foreground/70" aria-label={`${badge} rows`}>{badge}</span>
+      )}
     </Link>
   );
 }
 
 export function Sidebar({ workspaceId, collapsed, onToggle, mobile = false, onNavigate }: Props) {
   const pathname = usePathname();
+  // Guests have no tracker access (the API answers 403): no Trackers entry for them.
+  const { trackers, forbidden, loading: trackersLoading } = useTrackers(workspaceId);
+  const showTrackers = !trackersLoading && !forbidden;
+  const workspaceSettings = `/workspaces/${workspaceId}/settings`;
 
   return (
     <aside
@@ -143,7 +166,7 @@ export function Sidebar({ workspaceId, collapsed, onToggle, mobile = false, onNa
       {/* Navigation */}
       <nav className={cn('flex-1 overflow-y-auto py-3', collapsed ? 'px-1.5' : 'px-2')}>
         <div className="space-y-0.5">
-          {NAV_ITEMS.map((item) => {
+          {[...NAV_ITEMS, ...(showTrackers ? [TRACKERS_ITEM] : [])].map((item) => {
             const active = item.matchSegment
               ? pathname.includes(item.matchSegment)
               : pathname === item.href(workspaceId);
@@ -160,6 +183,36 @@ export function Sidebar({ workspaceId, collapsed, onToggle, mobile = false, onNa
           })}
         </div>
 
+        {showTrackers && trackers.length > 0 && (
+          <div className="mt-4 pt-3 border-t border-sidebar-border">
+            {!collapsed && (
+              <p id="sidebar-trackers" className="px-2.5 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-sidebar-foreground/70">
+                Trackers
+              </p>
+            )}
+            <ul className="space-y-0.5" aria-labelledby={collapsed ? undefined : 'sidebar-trackers'} aria-label={collapsed ? 'Trackers' : undefined}>
+              {trackers.map((t) => {
+                const href = `/workspaces/${workspaceId}/trackers/${t.slug}`;
+                const active = pathname === href || pathname.startsWith(`${href}/`);
+                const count = t.record_count ?? 0;
+                return (
+                  <li key={t.id}>
+                    <NavLink
+                      item={{ label: t.name, icon: Table2, href: () => href }}
+                      iconElement={(cls) => <TrackerIcon name={t.icon} className={cls} />}
+                      workspaceId={workspaceId}
+                      active={active}
+                      collapsed={collapsed}
+                      onNavigate={onNavigate}
+                      badge={count}
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
+
         {!collapsed && (
           <div className="mt-4 pt-3 border-t border-sidebar-border">
             <p className="px-2.5 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-sidebar-foreground/70">
@@ -173,7 +226,7 @@ export function Sidebar({ workspaceId, collapsed, onToggle, mobile = false, onNa
                 matchSegment: '/settings',
               }}
               workspaceId={workspaceId}
-              active={pathname.includes('/settings')}
+              active={pathname === workspaceSettings || pathname.startsWith(`${workspaceSettings}/`)}
               collapsed={false}
               onNavigate={onNavigate}
             />

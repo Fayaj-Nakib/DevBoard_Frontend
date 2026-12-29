@@ -2,11 +2,13 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Clock, Search } from 'lucide-react';
+import { Clock, Plus, Search } from 'lucide-react';
 
 import api from '@/lib/api';
 import { cn } from '@/lib/utils';
 import type { SearchResults, SearchResult } from '@/types';
+import { useTrackers } from '@/hooks/useTrackers';
+import { TrackerIcon } from '@/components/trackers/TrackerIcon';
 
 import {
   CommandDialog, CommandInput, CommandList, CommandEmpty,
@@ -59,6 +61,11 @@ export default function CommandPalette({ workspaceId, onClose, onTaskClick }: Pr
   const [loading, setLoading] = useState(false);
   const [recent] = useState<string[]>(() => getRecent());
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { trackers, forbidden } = useTrackers(workspaceId);
+  const q = query.trim().toLowerCase();
+  const trackerMatches = forbidden ? [] : trackers.filter((t) => !q || t.name.toLowerCase().includes(q)).slice(0, 6);
+  const offerNewTracker = !forbidden && (!q || 'new tracker'.includes(q) || q.startsWith('new') || q.includes('tracker'));
+  const go = (href: string) => { onClose(); router.push(href); };
 
   // displayResults is null when query is too short — derived, no effect needed
   const displayResults = query.trim().length >= 2 ? results : null;
@@ -97,7 +104,8 @@ export default function CommandPalette({ workspaceId, onClose, onTaskClick }: Pr
   const hasTasks = (displayResults?.tasks?.length ?? 0) > 0;
   const hasProjects = (displayResults?.projects?.length ?? 0) > 0;
   const hasMembers = (displayResults?.members?.length ?? 0) > 0;
-  const hasAny = hasTasks || hasProjects || hasMembers;
+  const hasTrackerItems = trackerMatches.length > 0 || offerNewTracker;
+  const hasAny = hasTasks || hasProjects || hasMembers || hasTrackerItems;
 
   return (
     <CommandDialog
@@ -142,6 +150,25 @@ export default function CommandPalette({ workspaceId, onClose, onTaskClick }: Pr
                 {s}
               </CommandItem>
             ))}
+          </CommandGroup>
+        )}
+
+        {/* Trackers: go to one, or create one */}
+        {hasTrackerItems && (
+          <CommandGroup heading="Trackers">
+            {trackerMatches.map((t) => (
+              <CommandItem key={t.id} value={`tracker ${t.name}`} onSelect={() => go(`/workspaces/${workspaceId}/trackers/${t.slug}`)} className="flex items-center gap-3">
+                <TrackerIcon name={t.icon} className="w-4 h-4 text-foreground-tertiary flex-shrink-0" />
+                <span className="flex-1 text-sm truncate">Go to {t.name}</span>
+                <span className="text-xs text-foreground-tertiary tabular-nums">{t.record_count ?? 0}</span>
+              </CommandItem>
+            ))}
+            {offerNewTracker && (
+              <CommandItem value="new tracker" onSelect={() => go(`/workspaces/${workspaceId}/trackers?new=1`)} className="flex items-center gap-3">
+                <Plus className="w-4 h-4 text-foreground-tertiary flex-shrink-0" />
+                <span className="flex-1 text-sm">New tracker…</span>
+              </CommandItem>
+            )}
           </CommandGroup>
         )}
 
