@@ -183,7 +183,7 @@
     --primary:                   262 90% 76%;
     --primary-foreground:        262 60% 9%;
     --primary-hover:             262 90% 82%;
-    --primary-subtle:            262 83% 14%;
+    --primary-subtle:            262 83% 11%;   /* in line with the other dark *-subtle tones (10-12%) */
     --primary-subtle-foreground: 262 83% 75%;
 
     /* Secondary */
