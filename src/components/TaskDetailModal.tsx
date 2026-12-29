@@ -33,6 +33,7 @@ import {
 import TimeTracker from '@/components/TimeTracker';
 import { TaskRecordLinks } from '@/components/trackers/TaskRecordLinks';
 import { useWorkspaceRole } from '@/hooks/useTrackers';
+import { errorMessage } from '@/lib/records';
 import type {
   Task, Comment, Milestone, Sprint,
   WorkspaceMember, ActivityEntry, ActivityPage,
@@ -274,15 +275,21 @@ export default function TaskDetailModal({
   /* ── Attachments ───────────────────────────────────────────────────────── */
   const uploadFiles = async (files: FileList | null) => {
     if (!files?.length) return;
-    const fd = new FormData();
-    Array.from(files).forEach((f) => fd.append('file', f));
     try {
-      await api.post(`/tasks/${taskId}/attachments`, fd, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
+      // The API takes one file per request: send each, and say which ones failed and why
+      // (size and storage limits come back as a 422 message).
+      for (const f of Array.from(files)) {
+        const fd = new FormData();
+        fd.append('file', f);
+        try {
+          await api.post(`/tasks/${taskId}/attachments`, fd, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+          });
+        } catch (e) {
+          toast.error(`${f.name}: ${errorMessage(e, 'Upload failed')}`);
+        }
+      }
       refresh();
-    } catch {
-      toast.error('Upload failed');
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
