@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Archive, ArchiveRestore, ChevronLeft, ChevronRight, LayoutList, Rows3, Search, Settings, Table2, X } from 'lucide-react';
+import { Archive, ArchiveRestore, ChevronDown, ChevronLeft, ChevronRight, Download, LayoutList, Rows3, Search, Settings, Table2, Upload, X } from 'lucide-react';
 import { toast } from 'sonner';
 
 import api from '@/lib/api';
@@ -12,7 +12,7 @@ import {
   completeRules, columnFor, errorMessage, errorStatus, isDirty, paramsFromState, sortToString,
   stateFromParams, type Archived, type TableState,
 } from '@/lib/records';
-import { notifyTrackersChanged, useWorkspaceRole } from '@/hooks/useTrackers';
+import { notifyTrackersChanged, useTrackerBySlug, useWorkspaceRole } from '@/hooks/useTrackers';
 import type { FieldValue as Value, RecordPage, RecordType, SavedView, TrackerRecord, ViewColumn } from '@/types/records';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -23,6 +23,8 @@ import { ColumnsMenu, FilterMenu, SortMenu } from '@/components/trackers/TableCo
 import { ViewSwitcher } from '@/components/trackers/ViewSwitcher';
 import { TrackerIcon } from '@/components/trackers/TrackerIcon';
 import { offerSuggestions, workflowSuggestions } from '@/lib/workflow';
+import { blobErrorMessage, downloadFile } from '@/lib/imports';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 const PER_PAGE = 50;
 const DENSITY_KEY = 'devboard:tracker-density';
@@ -40,26 +42,6 @@ function useIsNarrow() {
     return () => mq.removeEventListener('change', update);
   }, []);
   return narrow;
-}
-
-/** Load a tracker by its slug (the URL uses slugs; the API uses ids). */
-function useTrackerBySlug(workspaceId: string, slug: string, enabled: boolean) {
-  const [type, setType] = useState<RecordType | null>(null);
-  const [missing, setMissing] = useState(false);
-  useEffect(() => {
-    if (!enabled) return;
-    let cancelled = false;
-    api.get<RecordType[]>(`/workspaces/${workspaceId}/record-types`, { params: { archived: 1 } })
-      .then((list) => {
-        const found = list.data.find((t) => t.slug === slug);
-        if (!found) throw new Error('missing');
-        return api.get<RecordType>(`/workspaces/${workspaceId}/record-types/${found.id}`);
-      })
-      .then((r) => { if (!cancelled) setType(r.data); })
-      .catch(() => { if (!cancelled) setMissing(true); });
-    return () => { cancelled = true; };
-  }, [enabled, workspaceId, slug]);
-  return { type, missing };
 }
 
 export function TrackerView({ workspaceId, slug }: { workspaceId: string; slug: string }) {
@@ -309,7 +291,13 @@ export function TrackerView({ workspaceId, slug }: { workspaceId: string; slug: 
       const { possible_duplicates: dups, ...record } = data;
       setPage((p) => (p ? { ...p, data: [...p.data, record], meta: { ...p.meta, total: p.meta.total + 1 } } : p));
       countsChanged();
-      if (dups && dups.length) toast.warning(`Possible duplicate of “${dups[0].title}”`, { description: 'Both rows are kept. Open them to compare.' });
+      if (dups && dups.length) {
+        toast.warning(`Possible duplicate of “${dups[0].title}”`, {
+          description: 'Both rows are kept. Open the other row to compare.',
+          duration: 8000,
+          action: { label: 'Open', onClick: () => openRecordById(dups[0].id) },
+        });
+      }
       return record;
     } catch (e) {
       toast.error(errorMessage(e, 'Could not add the row.'));
@@ -336,11 +324,30 @@ export function TrackerView({ workspaceId, slug }: { workspaceId: string; slug: 
 
   const openId = params.get('r');
   const [focusField, setFocusField] = useState<string | undefined>();
-  const openRow = (row: TrackerRecord, fieldKey?: string) => {
+  const openRecordById = (id: string, fieldKey?: string) => {
     setFocusField(fieldKey);
     const p = new URLSearchParams(params.toString());
-    p.set('r', row.id);
+    p.set('r', id);
     router.push(`${pathname}?${p.toString()}`, { scroll: false });
+  };
+  const openRow = (row: TrackerRecord, fieldKey?: string) => openRecordById(row.id, fieldKey);
+
+  /* ── Export ───────────────────────────────────────────────────────────── */
+
+  const [exporting, setExporting] = useState(false);
+  const exportRows = async (format: 'csv' | 'json', scope: 'view' | 'all') => {
+    if (!type || !query) return;
+    setExporting(true);
+    const params: Record<string, string | undefined> = scope === 'view'
+      ? { format, q: query.q, filters: query.filters, sort: query.sort, archived: query.archived, fields: query.fields }
+      : { format, archived: 'include' };
+    try {
+      await downloadFile(`${base}/export`, params, `${type.slug}.${format}`);
+    } catch (e) {
+      toast.error(await blobErrorMessage(e, 'The export failed. Try again.'));
+    } finally {
+      setExporting(false);
+    }
   };
   const closeRow = () => {
     const id = openId;
@@ -401,6 +408,23 @@ export function TrackerView({ workspaceId, slug }: { workspaceId: string; slug: 
         </h1>
         {type.archived_at && <span className="rounded bg-muted px-1.5 py-0.5 text-xs font-medium text-foreground-secondary">Archived · read only</span>}
         <div className="ml-auto flex items-center gap-2">
+          {editable && (
+            <Link href={`/workspaces/${workspaceId}/trackers/${type.slug}/import`}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-2.5 text-sm font-medium text-foreground-secondary hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <Upload className="h-4 w-4" aria-hidden />Import
+            </Link>
+          )}
+          <DropdownMenu>
+            <DropdownMenuTrigger disabled={exporting}
+                                 className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-2.5 text-sm font-medium text-foreground-secondary hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <Download className="h-4 w-4" aria-hidden />Export<ChevronDown className="h-3.5 w-3.5" aria-hidden />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-60">
+              <DropdownMenuItem onClick={() => void exportRows('csv', 'view')}>This view as CSV</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => void exportRows('csv', 'all')}>All rows as CSV</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => void exportRows('json', 'all')}>All rows as JSON</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           {canManage && (
             <Link href={`/workspaces/${workspaceId}/trackers/${type.slug}/settings`}
                   className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-2.5 text-sm font-medium text-foreground-secondary hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">

@@ -67,3 +67,25 @@ export function useWorkspaceRole(workspaceId: string) {
     isOwner: role === 'owner',
   };
 }
+
+/** Load a tracker by its slug (the URL uses slugs; the API uses ids). */
+export function useTrackerBySlug(workspaceId: string, slug: string, enabled: boolean) {
+  const [type, setType] = useState<RecordType | null>(null);
+  const [missing, setMissing] = useState(false);
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    if (!enabled) return;
+    let cancelled = false;
+    api.get<RecordType[]>(`/workspaces/${workspaceId}/record-types`, { params: { archived: 1 } })
+      .then((list) => {
+        const found = list.data.find((t) => t.slug === slug);
+        if (!found) throw new Error('missing');
+        return api.get<RecordType>(`/workspaces/${workspaceId}/record-types/${found.id}`);
+      })
+      .then((r) => { if (!cancelled) setType(r.data); })
+      .catch(() => { if (!cancelled) setMissing(true); });
+    return () => { cancelled = true; };
+  }, [enabled, workspaceId, slug, tick]);
+  const reload = useCallback(() => setTick((n) => n + 1), []);
+  return { type, missing, reload };
+}

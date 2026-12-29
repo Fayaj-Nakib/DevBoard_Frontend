@@ -1,11 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Archive, Plus, Table2 } from 'lucide-react';
+import { Archive, Download, Plus, Table2, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 
 import api from '@/lib/api';
@@ -20,6 +20,7 @@ import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { TRACKER_ICONS, TrackerIcon } from '@/components/trackers/TrackerIcon';
 import { TemplateGallery } from '@/components/trackers/TemplateGallery';
+import { blobErrorMessage, downloadFile, restoreBackup } from '@/lib/imports';
 
 const schema = z.object({
   name: z.string().trim().min(1, 'Give the tracker a name.').max(80, 'Use at most 80 characters.'),
@@ -103,8 +104,38 @@ export default function TrackersPage() {
   const router = useRouter();
   const { canUse, canManage, loading: roleLoading, role } = useWorkspaceRole(workspaceId);
   const [showArchived, setShowArchived] = useState(false);
-  const { trackers, loading } = useTrackers(workspaceId, { includeArchived: showArchived, enabled: canUse });
+  const { trackers, loading, reload } = useTrackers(workspaceId, { includeArchived: showArchived, enabled: canUse });
   const [open, setOpen] = useState(false);
+  const [backupBusy, setBackupBusy] = useState(false);
+  const restoreInput = useRef<HTMLInputElement>(null);
+
+  /** Every tracker of the workspace as one JSON file (owners and admins). */
+  const downloadBackup = async () => {
+    setBackupBusy(true);
+    try {
+      await downloadFile(`/workspaces/${workspaceId}/tracker-backup`, {}, 'devboard-trackers.json');
+    } catch (e) {
+      toast.error(await blobErrorMessage(e, 'The backup failed. Try again.'));
+    } finally {
+      setBackupBusy(false);
+    }
+  };
+
+  /** Restore a backup into this workspace; the API allows it only while there are no trackers. */
+  const restore = async (file: File | null) => {
+    if (!file) return;
+    setBackupBusy(true);
+    try {
+      const r = await restoreBackup(workspaceId, file);
+      toast.success(`Restored ${r.trackers} tracker${r.trackers === 1 ? '' : 's'} with ${r.records} row${r.records === 1 ? '' : 's'}`);
+      notifyTrackersChanged();
+      reload();
+    } catch (e) {
+      toast.error(errorMessage(e, 'Could not restore the backup.'));
+    } finally {
+      setBackupBusy(false);
+    }
+  };
 
   // /trackers?new=1 (command palette) opens the dialog.
   useEffect(() => {
@@ -153,6 +184,11 @@ export default function TrackersPage() {
               Archived
             </label>
           )}
+          {canManage && trackers.length > 0 && (
+            <Button size="sm" variant="outline" onClick={() => void downloadBackup()} disabled={backupBusy}>
+              <Download className="mr-1.5 h-4 w-4" aria-hidden />Backup
+            </Button>
+          )}
           {canManage && (
             <Button size="sm" onClick={() => setOpen(true)}>
               <Plus className="mr-1.5 h-4 w-4" />New tracker
@@ -175,9 +211,16 @@ export default function TrackersPage() {
             <p className="mb-6 max-w-sm text-sm text-foreground-tertiary">
               Track job applications, scholarships or anything else. Start from a template below, or build your own table.
             </p>
-            {canManage
-              ? <Button variant="outline" onClick={() => setOpen(true)}><Plus className="mr-1.5 h-4 w-4" />Create your own</Button>
-              : <p className="text-sm text-foreground-secondary">Ask a workspace owner or admin to create one.</p>}
+            {canManage ? (
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button variant="outline" onClick={() => setOpen(true)}><Plus className="mr-1.5 h-4 w-4" />Create your own</Button>
+                <Button variant="outline" onClick={() => restoreInput.current?.click()} disabled={backupBusy}>
+                  <Upload className="mr-1.5 h-4 w-4" aria-hidden />Restore a backup
+                </Button>
+                <input ref={restoreInput} type="file" accept=".json,application/json" className="sr-only" aria-label="Tracker backup file"
+                       tabIndex={-1} onChange={(e) => { void restore(e.target.files?.[0] ?? null); e.target.value = ''; }} />
+              </div>
+            ) : <p className="text-sm text-foreground-secondary">Ask a workspace owner or admin to create one.</p>}
             <div className="mt-10 w-full max-w-5xl text-left"><TemplateGallery workspaceId={workspaceId} canManage={canManage} /></div>
           </div>
         ) : (
