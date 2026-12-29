@@ -16,6 +16,8 @@ import {
   cn, getStatusColor, initials, avatarBg, isOverdue, formatRelativeTime, parseDate,
 } from '@/lib/utils';
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/components/ui/sheet';
+import { DraftError, FieldInput, fromDraft, type Draft } from '@/components/fields/FieldInput';
+import type { FieldType, RecordField } from '@/types/records';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -1297,6 +1299,31 @@ export default function TaskDetailModal({
 }
 
 /* ─── Custom fields section ────────────────────────────────────────────────── */
+/**
+ * Task custom fields edit through the shared FieldInput (the same editors as trackers).
+ * Their API is unchanged: values are strings, checkboxes "1"/"0", select options are labels.
+ */
+function taskField(def: CustomFieldValue['definition']): RecordField {
+  return {
+    id: def.id, record_type_id: def.project_id, key: def.id, label: def.name, type: def.field_type as FieldType,
+    config: def.field_type === 'select' ? { options: (def.options ?? []).map((o) => ({ id: o, label: o })) } : {},
+    required: def.is_required, position: def.position, archived_at: null,
+  };
+}
+
+function taskDraft(type: CustomFieldType, value: string | null): Draft {
+  if (type === 'checkbox') return value === '1';
+  if (type === 'select') return value || null;
+  return value ?? '';
+}
+
+/** The string the task API stores; throws DraftError for an unreadable date. */
+function taskValue(type: CustomFieldType, d: Draft): string {
+  if (type === 'checkbox') return d ? '1' : '0';
+  const v = fromDraft(type as FieldType, d);
+  return v === null ? '' : String(v);
+}
+
 function CustomFieldsSection({
   taskId,
   values,
@@ -1306,16 +1333,29 @@ function CustomFieldsSection({
   values: CustomFieldValue[];
   onRefresh: () => void;
 }) {
-  const [edits, setEdits] = useState<Record<string, string>>({});
+  const [edits, setEdits] = useState<Record<string, Draft>>({});
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
 
   const save = async () => {
     if (Object.keys(edits).length === 0) return;
-    setSaving(true);
+    let payload: Record<string, string>;
     try {
-      await api.put(`/tasks/${taskId}/custom-fields`, { values: edits });
+      payload = Object.fromEntries(values
+        .filter((cfv) => cfv.definition.id in edits)
+        .map((cfv) => [cfv.definition.id, taskValue(cfv.definition.field_type, edits[cfv.definition.id])]));
+    } catch (e) {
+      if (e instanceof DraftError) { setError(e.message); return; }
+      throw e;
+    }
+    setSaving(true);
+    setError('');
+    try {
+      await api.put(`/tasks/${taskId}/custom-fields`, { values: payload });
       setEdits({});
       onRefresh();
+    } catch {
+      setError('Could not save the fields. Try again.');
     } finally {
       setSaving(false);
     }
@@ -1326,55 +1366,31 @@ function CustomFieldsSection({
       <p className="text-[10px] font-medium uppercase tracking-wider text-foreground-tertiary mb-3">
         Custom fields
       </p>
-      <div className="grid grid-cols-2 gap-x-6 gap-y-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
         {values.map((cfv: CustomFieldValue) => {
-          const def = cfv.field_definition;
-          const current = edits[def.id] ?? cfv.value ?? '';
+          const def = cfv.definition;
           const type = def.field_type as CustomFieldType;
+          const field = taskField(def);
+          const current = def.id in edits ? edits[def.id] : taskDraft(type, cfv.value);
+          const id = `cf-${def.id}`;
           return (
             <div key={def.id}>
-              <p className="text-[10px] font-medium uppercase tracking-wider text-foreground-tertiary mb-1">
+              <label htmlFor={id} className="block text-[10px] font-medium uppercase tracking-wider text-foreground-tertiary mb-1">
                 {def.name}
-              </p>
-              {type === 'checkbox' ? (
-                <Checkbox
-                  checked={current === '1'}
-                  onCheckedChange={(v) =>
-                    setEdits((p) => ({ ...p, [def.id]: v ? '1' : '0' }))}
-                />
-              ) : type === 'select' && def.options ? (
-                <select
-                  title={def.name}
-                  value={current}
-                  onChange={(e) =>
-                    setEdits((p) => ({ ...p, [def.id]: e.target.value }))}
-                  className="w-full text-sm border border-border rounded px-2 py-1 bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-                >
-                  <option value="">—</option>
-                  {def.options.map((o) => (
-                    <option key={o} value={o}>{o}</option>
-                  ))}
-                </select>
-              ) : (
-                <input
-                  type={
-                    type === 'number' ? 'number'
-                    : type === 'date' ? 'date'
-                    : type === 'url' ? 'url'
-                    : 'text'
-                  }
-                  title={def.name}
-                  value={current}
-                  onChange={(e) =>
-                    setEdits((p) => ({ ...p, [def.id]: e.target.value }))}
-                  placeholder="—"
-                  className="w-full text-sm border border-border rounded px-2 py-1 bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-                />
-              )}
+              </label>
+              <FieldInput
+                id={id}
+                type={type as FieldType}
+                field={field}
+                label={def.name}
+                value={current}
+                onChange={(d) => setEdits((p) => ({ ...p, [def.id]: d }))}
+              />
             </div>
           );
         })}
       </div>
+      {error && <p role="alert" className="mt-2 text-xs text-destructive">{error}</p>}
       {Object.keys(edits).length > 0 && (
         <Button
           size="sm"

@@ -430,7 +430,8 @@ export interface CustomFieldDefinition {
 }
 
 export interface CustomFieldValue {
-  field_definition: CustomFieldDefinition;
+  /** The API serializes the relation as `definition`. */
+  definition: CustomFieldDefinition;
   value: string | null;
 }
 
