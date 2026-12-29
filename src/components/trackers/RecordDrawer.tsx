@@ -13,6 +13,8 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { DraftError, FieldInput, fromDraft, toDraft, type Draft } from '@/components/fields/FieldInput';
+import { RecordLinks } from '@/components/trackers/RecordLinks';
+import { offerSuggestions, workflowSuggestions } from '@/lib/workflow';
 
 interface Props {
   workspaceId: string;
@@ -36,6 +38,7 @@ export function RecordDrawer({ workspaceId, type, recordId, editable, focusField
   const [fieldErr, setFieldErr] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState<Set<string>>(new Set());
   const [status, setStatus] = useState('');
+  const [linksTick, setLinksTick] = useState(0);
   const versionRef = useRef(0);
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const fields = liveFields(type);
@@ -72,9 +75,15 @@ export function RecordDrawer({ workspaceId, type, recordId, editable, focusField
     try {
       const { data } = await api.patch<TrackerRecord>(base, { values: { [f.key]: value }, expected_version: versionRef.current });
       versionRef.current = data.version;
+      // Show the saved row now; the reload below adds its history.
+      setRecord((r) => (r ? { ...r, ...data } : r));
       setFieldErr((p) => ({ ...p, [f.key]: '' }));
       setStatus(`Saved ${f.label}.`);
       onChanged(data);
+      offerSuggestions(workflowSuggestions(workspaceId, type, record.values, data), (r) => {
+        setLinksTick((t) => t + 1);
+        if (r) { onChanged(r); void load(); }
+      });
       const fresh = await load();
       onChanged(fresh);
     } catch (e) {
@@ -235,6 +244,8 @@ export function RecordDrawer({ workspaceId, type, recordId, editable, focusField
                   );
                 })}
               </dl>
+
+              <RecordLinks workspaceId={workspaceId} type={type} record={record} editable={editable} refreshKey={linksTick} />
 
               <section aria-labelledby="history-heading" className="border-t border-border px-6 py-5">
                 <h3 id="history-heading" className="mb-3 text-xs font-semibold uppercase tracking-wider text-foreground-tertiary">Recent activity</h3>

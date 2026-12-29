@@ -19,6 +19,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { TRACKER_ICONS, TrackerIcon } from '@/components/trackers/TrackerIcon';
+import { TemplateGallery } from '@/components/trackers/TemplateGallery';
 
 const schema = z.object({
   name: z.string().trim().min(1, 'Give the tracker a name.').max(80, 'Use at most 80 characters.'),
@@ -172,13 +173,15 @@ export default function TrackersPage() {
             </div>
             <h2 className="mb-1 text-base font-semibold">No trackers yet</h2>
             <p className="mb-6 max-w-sm text-sm text-foreground-tertiary">
-              Track job applications, scholarships or anything else in a table with your own columns.
+              Track job applications, scholarships or anything else. Start from a template below, or build your own table.
             </p>
             {canManage
-              ? <Button onClick={() => setOpen(true)}><Plus className="mr-1.5 h-4 w-4" />Create a tracker</Button>
+              ? <Button variant="outline" onClick={() => setOpen(true)}><Plus className="mr-1.5 h-4 w-4" />Create your own</Button>
               : <p className="text-sm text-foreground-secondary">Ask a workspace owner or admin to create one.</p>}
+            <div className="mt-10 w-full max-w-5xl text-left"><TemplateGallery workspaceId={workspaceId} canManage={canManage} /></div>
           </div>
         ) : (
+          <>
           <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {[...live, ...archived].map((t) => (
               <li key={t.id}>
@@ -202,6 +205,8 @@ export default function TrackersPage() {
               </li>
             ))}
           </ul>
+          <TemplateGallery workspaceId={workspaceId} canManage={canManage} compact />
+          </>
         )}
       </div>
 

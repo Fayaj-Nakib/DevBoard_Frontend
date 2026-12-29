@@ -31,6 +31,7 @@ import {
   DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import TimeTracker from '@/components/TimeTracker';
+import { TaskRecordLinks } from '@/components/trackers/TaskRecordLinks';
 import type {
   Task, Comment, Milestone, Sprint,
   WorkspaceMember, ActivityEntry, ActivityPage,
@@ -1280,6 +1281,8 @@ export default function TaskDetailModal({
               </TabsContent>
             </Tabs>
           </div>
+
+          <TaskRecordLinks taskId={taskId} workspaceId={workspaceId} />
 
           {/* Custom fields */}
           {(task.custom_field_values?.length ?? 0) > 0 && (
