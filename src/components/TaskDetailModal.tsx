@@ -32,6 +32,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import TimeTracker from '@/components/TimeTracker';
 import { TaskRecordLinks } from '@/components/trackers/TaskRecordLinks';
+import { useWorkspaceRole } from '@/hooks/useTrackers';
 import type {
   Task, Comment, Milestone, Sprint,
   WorkspaceMember, ActivityEntry, ActivityPage,
@@ -107,6 +108,8 @@ export default function TaskDetailModal({
   taskId, workspaceId, projectId, onClose, onUpdate,
 }: Props) {
   const { user } = useAuth();
+  // Same rule as the API: members delete their own files, owners and admins any file.
+  const { canUse: canDeleteOwn, canManage: canDeleteAny } = useWorkspaceRole(workspaceId);
 
   /* ── Core data ─────────────────────────────────────────────────────────── */
   const [task, setTask] = useState<Task | null>(null);
@@ -1109,7 +1112,7 @@ export default function TaskDetailModal({
                       >
                         <Download className="w-3.5 h-3.5 text-white" />
                       </a>
-                      {user?.id === a.uploaded_by && (
+                      {(canDeleteAny || (canDeleteOwn && user?.id === a.uploaded_by)) && (
                         <button
                           type="button"
                           onClick={() => void deleteAttachment(a.id)}
