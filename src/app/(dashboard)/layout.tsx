@@ -11,6 +11,13 @@
  * is intentionally minimal — it just wraps children so Next.js is happy. Those
  * pages will be migrated page-by-page in subsequent prompts.
  */
+import { VerifyEmailBanner } from '@/components/VerifyEmailBanner';
+
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  return <>{children}</>;
+  return (
+    <>
+      <VerifyEmailBanner />
+      {children}
+    </>
+  );
 }

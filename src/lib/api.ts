@@ -29,7 +29,10 @@ api.interceptors.response.use(
     const isAuthAttempt = /\/auth\/(login|register|two-factor-challenge)$/.test(url);
     if (err.response?.status === 401 && !isAuthAttempt) {
       localStorage.removeItem('token');
-      if (window.location.pathname !== '/login') window.location.href = '/login';
+      // Public pages (email links, legal) work signed out: drop the stale token, stay put.
+      const publicPage = /^\/(login|register|forgot-password|reset-password|verify-email|terms|privacy)(\/|$)/
+        .test(window.location.pathname);
+      if (!publicPage) window.location.href = '/login';
     }
     if (err.response?.status === 403 && err.response?.data?.message === '2fa_required') {
       const match = (err.config?.url as string | undefined)?.match(/\/workspaces\/([^/?]+)/);

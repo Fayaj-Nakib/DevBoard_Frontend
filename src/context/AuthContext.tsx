@@ -8,6 +8,19 @@ interface User {
   id: string;
   name: string;
   email: string;
+  /** null until the address is verified (creating workspaces and importing need it). */
+  email_verified_at?: string | null;
+  two_factor_enabled?: boolean;
+}
+
+export interface RegisterInput {
+  name: string;
+  email: string;
+  password: string;
+  terms: boolean;
+  /** Bot traps: a hidden field people leave empty, and how long the form was open. */
+  website?: string;
+  formElapsedMs?: number;
 }
 
 interface AuthContextType {
@@ -16,7 +29,9 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<void>;
   /** Finish sign-in with a token the caller already obtained (no second /auth/login call). */
   completeLogin: (token: string, user: User) => void;
-  register: (name: string, email: string, password: string) => Promise<void>;
+  register: (input: RegisterInput) => Promise<void>;
+  /** Re-read the signed-in user (e.g. after verifying the email in another tab). */
+  refreshUser: () => Promise<void>;
   logout: () => Promise<void>;
   loading: boolean;
 }
@@ -61,17 +76,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     completeLogin(data.token, data.user);
   };
 
-  const register = async (name: string, email: string, password: string) => {
+  const register = async ({ name, email, password, terms, website, formElapsedMs }: RegisterInput) => {
     const { data } = await api.post('/auth/register', {
       name,
       email,
       password,
       password_confirmation: password,
+      terms,
+      website: website ?? '',
+      form_elapsed_ms: formElapsedMs,
     });
     localStorage.setItem('token', data.token);
     setToken(data.token);
     setUser(data.user);
     router.push('/workspaces');
+  };
+
+  const refreshUser = async () => {
+    if (!localStorage.getItem('token')) return;
+    try {
+      const r = await api.get('/auth/me');
+      setUser(r.data);
+    } catch { /* keep the current state */ }
   };
 
   const logout = async () => {
@@ -88,7 +114,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, login, completeLogin, register, logout, loading }}>
+    <AuthContext.Provider value={{ user, token, login, completeLogin, register, refreshUser, logout, loading }}>
       {children}
     </AuthContext.Provider>
   );

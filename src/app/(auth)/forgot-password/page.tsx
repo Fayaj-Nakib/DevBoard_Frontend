@@ -17,8 +17,9 @@ type FormValues = z.infer<typeof schema>;
 
 function apiError(err: unknown): string {
   if (!err || typeof err !== 'object') return 'Something went wrong.';
-  const e = err as { response?: { data?: { message?: string } } };
+  const e = err as { response?: { status?: number; data?: { message?: string } } };
   if (!e.response) return 'Cannot reach the server. Check your connection.';
+  if (e.response.status === 429) return 'Too many requests. Wait a while before asking for another link.';
   return e.response.data?.message ?? 'Failed to send reset link.';
 }
 
@@ -60,7 +61,7 @@ export default function ForgotPasswordPage() {
   const handleResend = async () => {
     try {
       await api.post('/auth/forgot-password', { email: sentEmail });
-      toast.success('Link resent', { description: `Another email was sent to ${sentEmail}` });
+      toast.success('Request sent', { description: `If an account exists for ${sentEmail}, another link is on its way.` });
       startCooldown();
     } catch (err) {
       toast.error('Failed to resend', { description: apiError(err) });
@@ -134,8 +135,9 @@ export default function ForgotPasswordPage() {
             <div>
               <h1 className="text-2xl font-semibold text-foreground mt-4">Check your email</h1>
               <p className="text-sm text-foreground-tertiary mt-2 leading-relaxed">
-                We sent a reset link to{' '}
-                <span className="font-medium text-foreground">{sentEmail}</span>
+                If an account exists for{' '}
+                <span className="font-medium text-foreground break-all">{sentEmail}</span>, we sent it a reset link.
+                The link works for 60 minutes. Check your spam folder if it does not arrive.
               </p>
             </div>
 

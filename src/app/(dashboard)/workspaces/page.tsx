@@ -80,7 +80,9 @@ export default function WorkspacesPage() {
         router.push(`/workspaces/${ws.id}/dashboard`);
       })
       .catch((err) => {
-        const msg = err?.response?.data?.message ?? 'Failed to create workspace. Please try again.';
+        const msg = err?.response?.status === 403 && /not verified/i.test(err?.response?.data?.message ?? '')
+          ? 'Verify your email first: open the link we sent you (or resend it from the banner above).'
+          : err?.response?.data?.message ?? 'Failed to create workspace. Please try again.';
         setError(msg);
       })
       .finally(() => setCreating(false));
@@ -153,6 +155,7 @@ export default function WorkspacesPage() {
                   <div className="flex-1">
                     <Input
                       placeholder="Workspace name e.g. My Team, Acme Corp..."
+                      aria-label="Workspace name"
                       value={name}
                       onChange={(e) => { setName(e.target.value); setError(''); }}
                       onKeyDown={(e) => e.key === 'Enter' && handleCreate()}

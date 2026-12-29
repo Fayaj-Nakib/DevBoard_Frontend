@@ -23,14 +23,53 @@ export async function api<T = Json>(method: string, url: string, token?: string,
   return { status: res.status, data: (text ? JSON.parse(text) : {}) as T };
 }
 
-export async function registerUser(label: string): Promise<{ email: string; token: string; id: string; name: string }> {
+/**
+ * Register through the API (terms accepted). By default the account is then verified the
+ * way a person would: the verification link is read from the local backend's log mailer
+ * (MAIL_MAILER=log) and opened. Pass verify=false for an unverified account.
+ */
+export async function registerUser(label: string, opts: { verify?: boolean } = {}): Promise<{ email: string; token: string; id: string; name: string }> {
   const email = `${label}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@e2e.test`;
   const name = `${label[0].toUpperCase()}${label.slice(1)} Tester`;
   const r = await api<{ token: string; user: { id: string } }>('POST', '/auth/register', undefined, {
-    name, email, password: PASSWORD, password_confirmation: PASSWORD,
+    name, email, password: PASSWORD, password_confirmation: PASSWORD, terms: true,
   });
   expect(r.status, JSON.stringify(r.data)).toBe(201);
+  if (opts.verify !== false) {
+    const link = new URL(await mailLink(email, 'verify-email'));
+    const q = link.searchParams;
+    const v = await api('GET', `/auth/email/verify/${q.get('id')}/${q.get('hash')}?expires=${q.get('expires')}&signature=${q.get('signature')}`);
+    expect(v.status, JSON.stringify(v.data)).toBe(200);
+  }
   return { email, token: r.data.token, id: r.data.user.id, name };
+}
+
+/** Backend log the local stack's log mailer writes to (synthetic mail only). */
+export const MAIL_LOG = process.env.E2E_MAIL_LOG ?? path.resolve(process.cwd(), '../DevBoard_backend/storage/logs/laravel.log');
+
+/**
+ * The newest link of a kind ("verify-email", "reset-password") mailed to an address,
+ * read from the log mailer.
+ */
+export async function mailLink(email: string, kind: 'verify-email' | 'reset-password', timeoutMs = 10_000): Promise<string> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const log = fs.existsSync(MAIL_LOG) ? fs.readFileSync(MAIL_LOG, 'utf8') : '';
+    const at = log.lastIndexOf(`To: ${email}`);
+    if (at >= 0) {
+      const end = log.indexOf('\n[20', at);
+      // Undo quoted-printable soft line breaks and "=3D" only: a full QP decode would also
+      // turn a literal "=17..." in an unencoded part into a control character.
+      const decoded = log.slice(at, end < 0 ? undefined : end)
+        .replace(/=\r?\n/g, '')
+        .replace(/=3D/g, '=');
+      // Stop at whitespace, quotes, tags and the ")" / "]" of the plain-text Markdown link.
+      const m = decoded.match(new RegExp(`https?://[^\\s"<>()\\[\\]]+/${kind}\\?[^\\s"<>()\\[\\]]+`));
+      if (m) return m[0].replace(/&amp;/g, '&');
+    }
+    if (Date.now() > deadline) throw new Error(`No ${kind} mail for ${email} in ${MAIL_LOG}`);
+    await new Promise((r) => setTimeout(r, 250));
+  }
 }
 
 export async function createWorkspace(token: string, name: string): Promise<string> {
